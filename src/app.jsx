@@ -6,7 +6,8 @@ import '@excalidraw/excalidraw/index.css';
 import './style.css';
 import { Button } from './icons.jsx';
 import { beats } from './merge';
-import { GetAppPopup, JoinPopup, NewBoardPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
+import { parseReply, question } from './ai';
+import { AskAiPopup, BoardNamePopup, GetAppPopup, HelpPopup, JoinPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
 
 const { boards } = window;
 
@@ -46,7 +47,13 @@ function addSticky(api) {
 
 const PEN = ['currentItemStrokeColor', 'currentItemStrokeWidth', 'currentItemOpacity'];
 
-function Board({ name }) {
+function Board({ name, autoSave, onToggleAutoSave, onOpen }) {
+  const [asking, setAsking] = useState(false);
+  const addFromAi = (reply) => {
+    const added = convertToExcalidrawElements(parseReply(reply));
+    api.current.updateScene({ elements: [...api.current.getSceneElementsIncludingDeleted(), ...added], captureUpdate: CaptureUpdateAction.IMMEDIATELY });
+    api.current.scrollToContent(added, { fitToContent: true });
+  };
   // The pen as it was before highlighting; set while the highlighter is on.
   const [before, setBefore] = useState(null);
   const highlight = () => {
@@ -138,7 +145,7 @@ function Board({ name }) {
         last.current = stamp;
         pending.current = { elements: [...all], files };
         clearTimeout(timer.current);
-        timer.current = setTimeout(flush, 500);
+        timer.current = setTimeout(flush, autoSave ? 500 : 0);
       }}
     >
       <MainMenu>
@@ -147,6 +154,10 @@ function Board({ name }) {
         <MainMenu.DefaultItems.ClearCanvas />
         <MainMenu.DefaultItems.ToggleTheme />
         <MainMenu.DefaultItems.ChangeCanvasBackground />
+        {!boards.guest && <MainMenu.Item onSelect={() => onOpen('rename')}>Rename board</MainMenu.Item>}
+        {!boards.guest && <MainMenu.Item onSelect={onToggleAutoSave}>Auto save: {autoSave ? 'on' : 'off'}</MainMenu.Item>}
+        <MainMenu.Item onSelect={() => setAsking(true)}>Ask an AI</MainMenu.Item>
+        <MainMenu.Item onSelect={() => onOpen('help')}>Help</MainMenu.Item>
         {boards.folder && <MainMenu.Item onSelect={boards.folder}>Open boards folder</MainMenu.Item>}
         {boards.copyConnect && (
           <MainMenu.Item onSelect={() => boards.copyConnect().then(() => api.current.setToast({ message: 'Copied. Run one line in a terminal.' }))}>
@@ -155,6 +166,7 @@ function Board({ name }) {
         )}
       </MainMenu>
     </Excalidraw>
+    <AskAiPopup open={asking} onClose={() => setAsking(false)} question={() => question(api.current.getSceneElements())} onReply={addFromAi} />
     </>
   );
 }
@@ -191,7 +203,15 @@ function App() {
     }
   };
 
-  const [popup, setPopup] = useState(null); // 'new' | 'share' | 'join' | 'get'
+  const [popup, setPopup] = useState(null); // 'new' | 'rename' | 'share' | 'join' | 'get' | 'help'
+  const [autoSave, setAutoSave] = useState(localStorage.autoSave !== 'off');
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => boards.onDirty?.(setDirty), []);
+  useEffect(() => {
+    if (boards.guest) return;
+    localStorage.autoSave = autoSave ? 'on' : 'off';
+    boards.setAutoSave(autoSave);
+  }, [autoSave]);
   const fileInput = useRef(null);
   const closePopup = useCallback(() => setPopup(null), []);
   const share = async () => {
@@ -208,6 +228,21 @@ function App() {
     setName(next);
     closePopup();
   };
+
+  const rename = async (next) => {
+    if (next === name) return closePopup();
+    window.dispatchEvent(new Event('beforeunload')); // hand over the last strokes first
+    try {
+      await boards.rename(name, next);
+      setNames((all) => [...all.filter((n) => n !== name && n !== next), next]);
+      setName(next);
+      closePopup();
+    } catch {
+      alert('A board with that name exists already.');
+    }
+  };
+  let number = 2;
+  while (names.includes(`Board ${number}`)) number++;
 
   return (
     <>
@@ -232,7 +267,11 @@ function App() {
         )}
         <span role="status">{status.text}</span>
         <span className="spacer" />
+        {!boards.guest && !autoSave && (
+          <Button icon="save" label={dirty ? 'Save' : 'Saved'} className="soft" disabled={!dirty} onClick={() => boards.saveNow()} />
+        )}
         <span id="tools" />
+        <Button icon="help" label="Help" className="wide-only" onClick={() => setPopup('help')} />
         {(boards.share || boards.guest) && <Button icon="download" label="Get app" onClick={() => setPopup('get')} />}
         {boards.share && (
           <>
@@ -245,10 +284,12 @@ function App() {
         )}
       </header>
       <main>
-        <Board key={name} name={name} />
+        <Board key={name} name={name} autoSave={autoSave} onToggleAutoSave={() => setAutoSave((on) => !on)} onOpen={setPopup} />
       </main>
       {(boards.share || boards.guest) && <GetAppPopup open={popup === 'get'} onClose={closePopup} />}
-      <NewBoardPopup open={popup === 'new'} onClose={closePopup} onCreate={create} />
+      <BoardNamePopup open={popup === 'new'} onClose={closePopup} title="New board" action="Create" suggestion={`Board ${number}`} onSubmit={create} />
+      <BoardNamePopup open={popup === 'rename'} onClose={closePopup} title="Rename board" action="Rename" suggestion={name} onSubmit={rename} />
+      <HelpPopup open={popup === 'help'} onClose={closePopup} />
       {boards.share && (
         <>
           <SharePopup open={popup === 'share'} onClose={closePopup} status={status} />

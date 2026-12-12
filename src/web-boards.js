@@ -107,6 +107,23 @@ function host() {
       r.onerror = () => reject(r.error);
     });
   };
+  // With auto save off, changed boards stay in memory until the person saves them.
+  let autoSave = true;
+  const dirty = new Set();
+  const dirtyListeners = new Set();
+  const tellDirty = () => dirtyListeners.forEach((fn) => fn(dirty.size > 0));
+  const saveNow = async () => {
+    for (const name of dirty) {
+      const doc = await load(name);
+      await request('readwrite', (s) => s.put(doc, name));
+    }
+    dirty.clear();
+    tellDirty();
+  };
+  addEventListener('beforeunload', (event) => {
+    if (dirty.size) event.preventDefault(); // the browser asks before closing
+  });
+
   // One in-memory copy per board, so local and guest edits are applied one after the other.
   const docs = new Map();
   const load = (name) => {
@@ -131,7 +148,9 @@ function host() {
     if (!changed) return;
     if (share?.board === name) for (const conn of share.conns) if (conn !== from) send(conn, changed);
     if (from) notify(name);
-    await request('readwrite', (s) => s.put(doc, name));
+    if (autoSave) return request('readwrite', (s) => s.put(doc, name));
+    dirty.add(name);
+    tellDirty();
   }
 
   const broadcast = (message, except) => {
@@ -175,7 +194,27 @@ function host() {
   }
 
   return {
-    list: () => request('readonly', (s) => s.getAllKeys()),
+    list: async () => [...new Set([...(await request('readonly', (s) => s.getAllKeys())), ...dirty])].sort(),
+    setAutoSave: (on) => {
+      autoSave = on;
+      if (on) saveNow();
+    },
+    saveNow,
+    onDirty: (fn) => (dirtyListeners.add(fn), fn(dirty.size > 0), () => dirtyListeners.delete(fn)),
+    rename: async (from, to) => {
+      if (await request('readonly', (s) => s.count(to))) throw new Error('A board with that name exists.');
+      const doc = await load(from);
+      const stored = await request('readonly', (s) => s.get(from));
+      if (stored) {
+        await request('readwrite', (s) => s.put(stored, to));
+        await request('readwrite', (s) => s.delete(from));
+      }
+      docs.set(to, Promise.resolve(doc));
+      docs.delete(from);
+      if (dirty.delete(from)) dirty.add(to);
+      if (share?.board === from) share.board = to;
+      announce();
+    },
     read: async (name) => structuredClone(await load(name)),
     save: (name, data) => update(name, data),
     onChanged,

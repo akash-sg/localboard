@@ -1,8 +1,9 @@
-const { app, BrowserWindow, ipcMain, session, clipboard, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, session, clipboard, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const boards = require('./boards');
 const checkForUpdates = require('./updates');
+const { apply } = require('./merge');
 
 function connectCommands() {
   const script = path.join(app.getAppPath(), 'out', 'mcp.js');
@@ -26,9 +27,60 @@ app.whenReady().then(() => {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
 
-  ipcMain.handle('list', () => boards.list());
-  ipcMain.handle('read', (_e, name) => boards.read(name));
-  ipcMain.handle('save', (_e, name, data) => void boards.save(name, data));
+  // With auto save off, changes wait here until the person saves them.
+  let autoSave = true;
+  const unsaved = new Map();
+  const tellDirty = () => win.webContents.send('dirty', unsaved.size > 0);
+  const saveAll = () => {
+    for (const [name, data] of unsaved) boards.save(name, data);
+    unsaved.clear();
+    tellDirty();
+  };
+  const read = (name) => {
+    const doc = boards.read(name);
+    if (unsaved.has(name)) apply(doc, unsaved.get(name));
+    return doc;
+  };
+  ipcMain.handle('list', () => [...new Set([...boards.list(), ...unsaved.keys()])].sort());
+  ipcMain.handle('read', (_e, name) => read(name));
+  ipcMain.handle('save', (_e, name, data) => {
+    if (autoSave) return void boards.save(name, data);
+    if (!apply(read(name), data)) return;
+    const waiting = unsaved.get(name) || { elements: [], files: {} };
+    apply(waiting, data);
+    unsaved.set(name, waiting);
+    tellDirty();
+  });
+  ipcMain.handle('rename', (_e, from, to) => {
+    boards.rename(from, to);
+    if (unsaved.has(from)) {
+      unsaved.set(to, unsaved.get(from));
+      unsaved.delete(from);
+    }
+  });
+  ipcMain.handle('auto-save', (_e, on) => {
+    autoSave = !!on;
+    if (autoSave) saveAll();
+  });
+  ipcMain.handle('save-now', () => saveAll());
+  win.on('close', (event) => {
+    if (!unsaved.size) return;
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'question',
+      message: 'Save your changes before closing?',
+      buttons: ['Save', "Don't save", 'Cancel'],
+      defaultId: 0,
+      cancelId: 2,
+    });
+    if (choice === 2) return event.preventDefault();
+    if (choice === 1) return unsaved.clear();
+    try {
+      saveAll();
+    } catch (e) {
+      event.preventDefault(); // never close over work that could not be written
+      dialog.showErrorBox('Could not save', e.message);
+    }
+  });
   ipcMain.handle('folder', () => shell.openPath(boards.DIR));
   ipcMain.handle('copy-connect', () => clipboard.writeText(connectCommands()));
 

@@ -42,3 +42,11 @@ test('MCP: add, read, delete', async () => {
   assert.deepStrictEqual(await call('read_board', { board: 'ai' }), []);
   await client.close();
 });
+
+test('a pasted AI reply keeps only known, sane fields', () => {
+  const { parseReply } = require('../src/ai');
+  const [box, arrow] = parseReply('Sure:\n```json\n[{"type":"rectangle","x":1,"y":2,"text":"Hi","link":"javascript:alert(1)","backgroundColor":"url(x)"},{"type":"arrow","x":0,"y":0,"points":[[0,0],["a",1]]},{"type":"iframe","x":0,"y":0}]\n```');
+  assert.deepStrictEqual(box, { type: 'rectangle', x: 1, y: 2, label: { text: 'Hi' } });
+  assert.deepStrictEqual(arrow.points, [[0, 0], [100, 0]]);
+  assert.throws(() => parseReply('no json here'));
+});

@@ -4,6 +4,14 @@ contextBridge.exposeInMainWorld('boards', {
   list: () => ipcRenderer.invoke('list'),
   read: (name) => ipcRenderer.invoke('read', name),
   save: (name, data) => ipcRenderer.invoke('save', name, data),
+  rename: (from, to) => ipcRenderer.invoke('rename', from, to),
+  setAutoSave: (on) => ipcRenderer.invoke('auto-save', on),
+  saveNow: () => ipcRenderer.invoke('save-now'),
+  onDirty: (fn) => {
+    const listener = (_e, dirty) => fn(dirty);
+    ipcRenderer.on('dirty', listener);
+    return () => ipcRenderer.removeListener('dirty', listener);
+  },
   folder: () => ipcRenderer.invoke('folder'),
   copyConnect: () => ipcRenderer.invoke('copy-connect'),
   onChanged: (fn) => {

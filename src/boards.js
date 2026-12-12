@@ -45,4 +45,10 @@ function save(name, { elements, files = {} }) {
   return next;
 }
 
-module.exports = { DIR, file, list, read, save, merge };
+function rename(from, to) {
+  // Windows file names ignore case, so changing only the case is not "taken".
+  if (from.toLowerCase() !== to.toLowerCase() && fs.existsSync(file(to))) throw new Error('A board with that name exists.');
+  if (fs.existsSync(file(from))) fs.renameSync(file(from), file(to));
+}
+
+module.exports = { DIR, file, list, read, save, rename, merge };

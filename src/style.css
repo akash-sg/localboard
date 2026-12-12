@@ -66,7 +66,7 @@ dialog .code { padding: 14px; border-radius: 12px; background: var(--surface); t
 dialog .note { color: var(--muted); font-size: 13px; }
 
 /* Narrow screens: icons only, so the bar stays on one line. */
-@media (max-width: 860px) {
+@media (max-width: 1220px) {
   header { gap: 4px; padding: 0 8px; }
   .brand span, .divider, .bar-button span { display: none; }
   .brand { margin-right: 0; }
@@ -84,3 +84,10 @@ dialog a.download { display: block; padding: 10px 16px; border-radius: 10px; bac
 dialog a.download:hover { background: var(--accent-strong); }
 @media (max-width: 480px) { header .bar-button { min-width: 34px; } header select { max-width: 72px; } }
 @media (max-width: 340px) { header .bar-button { min-width: 30px; } header .bar-button.primary { padding: 0 6px; } header select { max-width: 52px; } }
+.bar-button:disabled { opacity: 0.55; cursor: default; }
+dialog textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: 13px ui-monospace, Consolas, monospace; resize: vertical; }
+dialog a { color: var(--accent); }
+dialog a.download { color: #fff; }
+@media (max-width: 480px) { header .bar-button.wide-only { display: none; } }
+/* Very narrow phones: a second row rather than a sideways scroll. */
+@media (max-width: 480px) { header { flex-wrap: wrap; row-gap: 4px; padding-block: 6px; } }

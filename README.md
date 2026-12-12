@@ -13,6 +13,8 @@ Draw, plan and brainstorm together. No account, no sign-up, and your boards stay
 - Real-time collaboration with named cursors: share by link or code, and you approve each person
 - Works offline and installs as a web app
 - Dark mode
+- Rename boards; auto save on or off, with a prompt before closing unsaved work
+- Use any AI chat by copy and paste, and a built-in Help guide
 - Save and open `.excalidraw` files; export PNG or SVG
 - Windows app that Claude Code and OpenAI Codex can draw on
 
@@ -20,7 +22,11 @@ Draw, plan and brainstorm together. No account, no sign-up, and your boards stay
 
 ### Draw
 
-Open [the site](https://akash-sg.github.io/localboard/) and start. Pick a tool in the middle bar, or use **Sticky note** and **Highlighter** at the top. **New board** makes another board; the list beside it switches between them.
+Open [the site](https://akash-sg.github.io/localboard/) and start. Pick a tool in the middle bar, or use **Sticky note** and **Highlighter** at the top. **New board** makes another board; the list beside it switches between them, and **Menu → Rename board** renames one. **Help** explains the rest.
+
+### Ask an AI
+
+**Menu → Ask an AI** works with ChatGPT, Claude or any AI chat, in the browser too: copy the board, paste it into the chat with your request, then paste the reply back. The AI sees the text on that board.
 
 ### Share a board
 
@@ -40,7 +46,7 @@ Open the same link. The top bar shows icons only.
 
 ### Keep it safe
 
-Boards are saved in your browser. For anything important, use **Menu > Save to...** to write a file, because clearing browser data deletes saved boards. **Open file** brings it back.
+Boards save by themselves. Turn **Auto save** off in the menu to save only when you press **Save**. Boards are saved in your browser. For anything important, use **Menu > Save to...** to write a file, because clearing browser data deletes saved boards. **Open file** brings it back.
 
 ## Install
 

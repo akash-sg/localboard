@@ -66,26 +66,95 @@ export function GetAppPopup({ open, onClose }) {
   );
 }
 
-export function NewBoardPopup({ open, onClose, onCreate }) {
+// Used for a new board and for renaming one; the suggested name can simply be kept.
+export function BoardNamePopup({ open, onClose, title, action, suggestion, onSubmit }) {
   const submit = (event) => {
     event.preventDefault();
     const name = event.target.elements.board.value.trim();
-    if (name) onCreate(name);
+    if (name) onSubmit(name);
   };
   return (
-    <Popup open={open} onClose={onClose} title="New board">
+    <Popup open={open} onClose={onClose} title={title}>
       <form onSubmit={submit}>
         <label>
           Name
-          <input name="board" placeholder="For example, Sprint planning" pattern="[\p{L}\p{N} _\-]{1,80}" title="Letters, numbers, spaces, - and _" autoComplete="off" autoFocus required />
+          <input name="board" defaultValue={suggestion} onFocus={(e) => e.target.select()} pattern="[\p{L}\p{N} _\-]{1,80}" title="Letters, numbers, spaces, - and _" autoComplete="off" autoFocus required />
         </label>
         <div className="row end">
           <button type="button" onClick={onClose}>
             Cancel
           </button>
-          <button className="primary">Create</button>
+          <button className="primary">{action}</button>
         </div>
       </form>
+    </Popup>
+  );
+}
+
+// Works with ChatGPT, Claude or any other chat: nothing is sent anywhere by the app itself.
+export function AskAiPopup({ open, onClose, question, onReply }) {
+  const submit = (event) => {
+    event.preventDefault();
+    try {
+      onReply(event.target.elements.reply.value);
+      onClose();
+    } catch {
+      alert('That reply has no drawing in it. Ask the AI to reply with only the JSON array.');
+    }
+  };
+  return (
+    <Popup open={open} onClose={onClose} title="Ask an AI">
+      <p className="note">1. Copy the board, paste it into ChatGPT, Claude or any AI chat, and finish the sentence “What I want:”. The AI will see the text on this board.</p>
+      <CopyButton primary text={question}>Copy board for AI</CopyButton>
+      <form onSubmit={submit}>
+        <label>
+          2. Paste the AI’s reply here
+          <textarea name="reply" rows={5} placeholder='[{"type": "rectangle", ...}]' required />
+        </label>
+        <div className="row end">
+          <button type="button" onClick={onClose}>
+            Close
+          </button>
+          <button className="primary">Add to board</button>
+        </div>
+      </form>
+    </Popup>
+  );
+}
+
+export function HelpPopup({ open, onClose }) {
+  return (
+    <Popup open={open} onClose={onClose} title="Help">
+      <h3>Draw</h3>
+      <p className="note">Pick a tool in the middle bar. Sticky note and Highlighter are at the top; the laser pointer is under More tools. Double-click a note to type in it. Press ? for keyboard shortcuts.</p>
+      {!boards.guest && (
+        <>
+          <h3>Boards</h3>
+          <p className="note">New board adds one, the list switches between them, and Rename board is in the menu (☰). Open file brings in a saved .excalidraw file.</p>
+          <h3>Saving</h3>
+          <p className="note">
+            Boards save by themselves. Turn Auto save off in the menu to save only when you press Save; you are asked before closing with unsaved changes. {boards.folder ? 'Boards are files in the Localboard folder in your home folder.' : 'Boards live in this browser. Use Menu → Save to... to keep a file copy.'}
+          </p>
+        </>
+      )}
+      {boards.share && (
+        <>
+          <h3>Share</h3>
+          <p className="note">Press Share, send the link or code, and Allow each person. Keep this tab open. To join, press Join and type the code.</p>
+        </>
+      )}
+      <h3>AI</h3>
+      <p className="note">
+        Menu → Ask an AI works with any AI chat by copy and paste. {boards.copyConnect ? 'Menu → Connect Claude or Codex lets them draw directly.' : 'The Windows app also lets Claude Code and Codex draw directly.'}
+      </p>
+      <p className="note">
+        <a href="https://github.com/akash-sg/localboard/issues" target="_blank" rel="noreferrer">
+          Report a problem
+        </a>
+      </p>
+      <div className="row end">
+        <button onClick={onClose}>Close</button>
+      </div>
     </Popup>
   );
 }
