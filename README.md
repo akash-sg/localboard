@@ -13,7 +13,8 @@ The canvas is [Excalidraw](https://github.com/excalidraw/excalidraw) (MIT).
 
 Open the site and draw. It is saved in that browser, works offline after the first visit, and can be installed from the browser menu ("Install app" or "Add to Home screen").
 
-- **Share** gives a link and a code. Others open the link, or press **Join** and type the code. You approve each person.
+- **Sticky note** and **Highlighter** are in the top bar. While sharing, you see each other's cursors with names.
+- **Share** gives a link and a code. Others open the link, or press **Join** and type the code. A popup shows the code, and you approve each person by name.
 - Edits travel directly between devices (WebRTC). Your browser holds the board, so **keep the tab open**: when you leave, sharing stops.
 - **Menu > Save to...** writes an `.excalidraw` file; **Open file** brings one back as a new board. Do this for anything important, because clearing browser data deletes saved boards.
 - The public [PeerJS](https://peerjs.com) service introduces the devices to each other (and relays encrypted traffic on networks that block direct connections). The site itself is served by GitHub Pages.

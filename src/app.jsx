@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { Excalidraw, MainMenu, convertToExcalidrawElements, restoreElements } from '@excalidraw/excalidraw';
+import { CaptureUpdateAction, Excalidraw, MainMenu, convertToExcalidrawElements, restoreElements } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
 import { beats } from './merge';
+import { JoinPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
 
 const { boards } = window;
 
@@ -13,7 +15,44 @@ function hydrate(elements) {
   return restoreElements([...elements.filter((el) => el.version), ...drawn], null);
 }
 
+// A yellow square with text in it; double-click to type.
+function addSticky(api) {
+  const { width, height, scrollX, scrollY, zoom, selectedElementIds } = api.getAppState();
+  const all = api.getSceneElementsIncludingDeleted();
+  const shift = (all.length % 10) * 12; // so that two new notes are not exactly on top of each other
+  const [note, ...rest] = convertToExcalidrawElements([
+    {
+      type: 'rectangle',
+      x: width / 2 / zoom.value - scrollX - 90 + shift,
+      y: height / 2 / zoom.value - scrollY - 90 + shift,
+      width: 180,
+      height: 180,
+      backgroundColor: '#ffec99',
+      strokeColor: 'transparent',
+      fillStyle: 'solid',
+      roughness: 0,
+      label: { text: 'Note', strokeColor: '#1e1e1e' },
+    },
+  ]);
+  api.updateScene({
+    elements: [...all, note, ...rest],
+    appState: { selectedElementIds: { ...selectedElementIds, [note.id]: true } },
+    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+  });
+  api.setActiveTool({ type: 'selection' });
+}
+
+const PEN = ['currentItemStrokeColor', 'currentItemStrokeWidth', 'currentItemOpacity'];
+
 function Board({ name }) {
+  // The pen as it was before highlighting; set while the highlighter is on.
+  const [before, setBefore] = useState(null);
+  const highlight = () => {
+    const state = api.current.getAppState();
+    setBefore(Object.fromEntries(PEN.map((key) => [key, state[key]])));
+    api.current.updateScene({ appState: { currentItemStrokeColor: '#ffd43b', currentItemStrokeWidth: 4, currentItemOpacity: 40 } });
+    api.current.setActiveTool({ type: 'freedraw' });
+  };
   const [initial, setInitial] = useState(null);
   const api = useRef(null);
   const pending = useRef(null);
@@ -38,24 +77,49 @@ function Board({ name }) {
       for (const el of hydrate(newer)) mine.set(el.id, el);
       api.current.updateScene({ elements: restoreElements([...mine.values()], null) });
     });
+    const stopCursors = boards.onCursors?.(name, (people) => {
+      const collaborators = new Map(
+        [...people].map(([id, p]) => [id, { id, username: p.name, button: p.button, pointer: { x: p.x, y: p.y, tool: 'pointer' } }]),
+      );
+      api.current?.updateScene({ collaborators });
+    });
     window.addEventListener('beforeunload', flush);
     return () => {
       stop();
+      stopCursors?.();
+      boards.hideCursor?.(name);
       window.removeEventListener('beforeunload', flush);
       flush();
     };
   }, [name, flush]);
 
   if (!initial) return null;
+  const tools = document.getElementById('tools');
   return (
+    <>
+    {createPortal(
+      <>
+        <button onClick={() => addSticky(api.current)}>Sticky note</button>
+        <button aria-pressed={!!before} onClick={() => (before ? api.current.setActiveTool({ type: 'selection' }) : highlight())}>
+          Highlighter
+        </button>
+      </>,
+      tools,
+    )}
     <Excalidraw
+      onPointerUpdate={({ pointer, button }) => boards.sendCursor?.(name, pointer, button)}
       excalidrawAPI={(value) => (api.current = value)}
       initialData={initial}
       UIOptions={{ canvasActions: { loadScene: false } }}
-      onChange={(elements, _state, files) => {
+      onChange={(elements, state, files) => {
+        // Picking any other tool puts the pen back the way it was.
+        if (before && state.activeTool.type !== 'freedraw') {
+          setBefore(null);
+          api.current.updateScene({ appState: before });
+        }
         // onChange also fires for pointer moves; save only when something on the board changed.
         const all = api.current?.getSceneElementsIncludingDeleted() ?? elements;
-        const stamp = all.map((el) => `${el.id}:${el.version}`).join();
+        const stamp = [...all.map((el) => `${el.id}:${el.version}`), ...Object.keys(files)].join();
         if (stamp === last.current) return;
         last.current = stamp;
         pending.current = { elements: [...all], files };
@@ -77,6 +141,7 @@ function Board({ name }) {
         )}
       </MainMenu>
     </Excalidraw>
+    </>
   );
 }
 
@@ -112,10 +177,15 @@ function App() {
     }
   };
 
-  const share = () => boards.share(name).catch((e) => alert(`Could not start sharing: ${e.type || e.message}`));
-  const join = () => {
-    const code = prompt('Enter the code from the host');
-    if (code) boards.join(code);
+  const [popup, setPopup] = useState(null); // 'share' | 'join'
+  const closePopup = useCallback(() => setPopup(null), []);
+  const share = async () => {
+    try {
+      if (!status.sharing) await boards.share(name);
+      setPopup('share');
+    } catch (e) {
+      alert(`Could not start sharing: ${e.type || e.message}`);
+    }
   };
 
   const create = (event) => {
@@ -145,25 +215,28 @@ function App() {
               Open file
               <input type="file" accept=".excalidraw,application/json" onChange={openFile} hidden />
             </label>
-            {boards.share && !status.sharing && (
+            {boards.share && (
               <>
-                <button onClick={share}>Share</button>
-                <button onClick={join}>Join</button>
-              </>
-            )}
-            {status.sharing && (
-              <>
-                <button onClick={() => navigator.clipboard.writeText(boards.link())}>Copy link</button>
-                <button onClick={boards.stop}>Stop sharing</button>
+                <button onClick={share}>{status.sharing ? `Sharing · ${status.count} joined` : 'Share'}</button>
+                <button onClick={() => setPopup('join')}>Join</button>
               </>
             )}
           </>
         )}
+        <span id="tools" />
         <span role="status">{status.text}</span>
       </header>
       <main>
         <Board key={name} name={name} />
       </main>
+      {boards.share && (
+        <>
+          <SharePopup open={popup === 'share'} onClose={closePopup} status={status} />
+          <JoinPopup open={popup === 'join'} onClose={closePopup} />
+          <RequestPopup requests={status.requests} />
+        </>
+      )}
+      {boards.guest && <WelcomePopup status={status} />}
     </>
   );
 }

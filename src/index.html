@@ -11,9 +11,22 @@
       body { background: #fff; color: #000; }
       #root { display: flex; flex-direction: column; font: 14px system-ui, sans-serif; }
       header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid #ccc; }
-      header form { display: flex; gap: 6px; }
+      header form, #tools { display: flex; gap: 6px; }
+      #tools button[aria-pressed='true'] { background: #ffd43b; }
       main { flex: 1; min-height: 0; }
       label.button { border: 1px solid #767676; border-radius: 3px; padding: 1px 6px; background: #efefef; color: #000; cursor: pointer; }
+      dialog { width: min(360px, 92vw); border: 0; border-radius: 12px; padding: 20px; box-shadow: 0 12px 48px #0004; font: 14px system-ui, sans-serif; box-sizing: border-box; }
+      dialog::backdrop { background: #0006; }
+      dialog h2 { margin: 0 0 12px; font-size: 18px; }
+      dialog label { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; }
+      dialog input { font-size: 16px; padding: 8px; border: 1px solid #ccc; border-radius: 8px; }
+      dialog button { font-size: 14px; padding: 8px 14px; border: 1px solid #ccc; border-radius: 8px; background: #fff; color: #000; cursor: pointer; }
+      dialog button.primary { background: #6965db; border-color: #6965db; color: #fff; }
+      dialog .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+      dialog .row.end { justify-content: flex-end; margin-top: 16px; }
+      dialog .grow { flex: 1; overflow-wrap: anywhere; }
+      dialog .code { text-align: center; font: 600 26px ui-monospace, monospace; letter-spacing: 2px; text-transform: uppercase; }
+      dialog .note { color: #666; font-size: 13px; }
     </style>
     <script src="env.js"></script>
     <script src="app.js" defer></script>
