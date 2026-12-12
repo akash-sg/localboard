@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:" />
+    <title>Localboard</title>
+    <link rel="stylesheet" href="app.css" />
+    <style>
+      html, body, #root { height: 100%; margin: 0; }
+      #root { display: flex; flex-direction: column; font: 14px system-ui, sans-serif; }
+      header { display: flex; gap: 12px; padding: 6px 10px; border-bottom: 1px solid #ccc; }
+      header form { display: flex; gap: 6px; }
+      main { flex: 1; min-height: 0; }
+    </style>
+    <script src="env.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

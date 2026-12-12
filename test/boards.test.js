@@ -1,0 +1,34 @@
+// Drives the built MCP server the way an AI client does, against a temporary boards folder.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'localboard-'));
+process.env.LOCALBOARD_DIR = dir;
+const boards = require('../src/boards');
+
+test('newer versions win and unsafe names are refused', () => {
+  boards.save('t', { elements: [{ id: 'a', version: 2 }] });
+  boards.save('t', { elements: [{ id: 'a', version: 1 }, { id: 'b' }] });
+  assert.deepStrictEqual(boards.read('t').elements, [{ id: 'a', version: 2 }, { id: 'b' }]);
+  assert.throws(() => boards.read('../secrets'));
+});
+
+test('MCP: add, read, delete', async () => {
+  const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
+  const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js');
+  const [command, script, extra] = process.env.MCP_APP
+    ? [process.env.MCP_APP, path.join(path.dirname(process.env.MCP_APP), 'resources/app.asar/out/mcp.js'), { ELECTRON_RUN_AS_NODE: '1' }]
+    : [process.execPath, path.join(__dirname, '../out/mcp.js'), {}];
+  const client = new Client({ name: 'test', version: '1' });
+  await client.connect(new StdioClientTransport({ command, args: [script], env: { ...process.env, ...extra } }));
+  const call = async (name, args) => JSON.parse((await client.callTool({ name, arguments: args })).content[0].text);
+
+  const { added } = await call('add_elements', { board: 'ai', elements: [{ type: 'rectangle', x: 0, y: 0, width: 200, height: 80, text: 'Hi' }] });
+  assert.strictEqual((await call('read_board', { board: 'ai' }))[0].text, 'Hi');
+  assert.strictEqual((await call('delete_elements', { board: 'ai', ids: added })).deleted, 1);
+  assert.deepStrictEqual(await call('read_board', { board: 'ai' }), []);
+  await client.close();
+});
