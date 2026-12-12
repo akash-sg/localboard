@@ -9,6 +9,7 @@
   "scripts": {
     "build": "node build.js",
     "start": "npm run build && electron .",
+    "web": "npm run build && python -m http.server 5173 --bind 127.0.0.1 -d out-web",
     "test": "npm run build && node --test",
     "dist": "npm run build && electron-builder --win --publish never"
   },
@@ -35,6 +36,7 @@
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "peerjs": "^1.5.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

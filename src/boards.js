@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { merge } = require('./merge');
 
 // Under the home folder, not Documents: Windows often syncs Documents to OneDrive.
 const DIR = process.env.LOCALBOARD_DIR || path.join(os.homedir(), 'Localboard');
@@ -25,17 +26,6 @@ function read(name) {
     if (e.code === 'ENOENT') return { elements: [], files: {} };
     throw e; // a damaged board must not be silently overwritten with an empty one
   }
-}
-
-// By id, the higher version wins, so the app and an AI can both write without losing each other's
-// work. Elements added by an AI have no version until the app has drawn them.
-function merge(a, b) {
-  const byId = new Map(a.map((el) => [el.id, el]));
-  for (const el of b) {
-    const cur = byId.get(el.id);
-    if (!cur || (el.version || 0) > (cur.version || 0)) byId.set(el.id, el);
-  }
-  return [...byId.values()];
 }
 
 // ponytail: read-merge-write without a file lock; add one if two AI sessions write the same board.

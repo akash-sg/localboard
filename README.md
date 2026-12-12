@@ -2,13 +2,24 @@
 
 A whiteboard that stays on your computer, and that Claude and Codex can draw on.
 
-- **Local only.** Boards are plain `.excalidraw` files in `Localboard` in your home folder. The app refuses all web requests. No account, no server.
+- **In the browser:** <https://akash-sg.github.io/localboard/>. Phones and tablets too.
+- **Desktop app, local only.** Boards are plain `.excalidraw` files in `Localboard` in your home folder. The app refuses all web requests.
 - **AI sessions.** A bundled MCP server lets a local AI client list, read, draw on and erase from boards. An open board updates live.
 - **Windows** today. macOS is planned.
 
 The canvas is [Excalidraw](https://github.com/excalidraw/excalidraw) (MIT).
 
-## Install
+## In the browser
+
+Open the site and draw. It is saved in that browser, works offline after the first visit, and can be installed from the browser menu ("Install app" or "Add to Home screen").
+
+- **Share** gives a link and a code. Others open the link, or press **Join** and type the code. You approve each person.
+- Edits travel directly between devices (WebRTC). Your browser holds the board, so **keep the tab open**: when you leave, sharing stops.
+- **Menu > Save to...** writes an `.excalidraw` file; **Open file** brings one back as a new board. Do this for anything important, because clearing browser data deletes saved boards.
+- The public [PeerJS](https://peerjs.com) service introduces the devices to each other (and relays encrypted traffic on networks that block direct connections). The site itself is served by GitHub Pages.
+- AI sessions connect to the desktop app, not the website.
+
+## Install the desktop app
 
 Build the installer (Node 22+):
 

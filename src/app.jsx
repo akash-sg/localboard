@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Excalidraw, MainMenu, convertToExcalidrawElements, restoreElements } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
+import { beats } from './merge';
 
 const { boards } = window;
 
@@ -31,10 +32,10 @@ function Board({ name }) {
       if (changed !== name || !api.current) return;
       const data = await boards.read(name);
       const mine = new Map(api.current.getSceneElementsIncludingDeleted().map((el) => [el.id, el]));
-      const newer = data.elements.filter((el) => !mine.has(el.id) || (el.version || 0) > mine.get(el.id).version);
+      const newer = data.elements.filter((el) => beats(el, mine.get(el.id)));
+      api.current.addFiles(Object.values(data.files));
       if (!newer.length) return;
       for (const el of hydrate(newer)) mine.set(el.id, el);
-      api.current.addFiles(Object.values(data.files));
       api.current.updateScene({ elements: restoreElements([...mine.values()], null) });
     });
     window.addEventListener('beforeunload', flush);
@@ -50,6 +51,7 @@ function Board({ name }) {
     <Excalidraw
       excalidrawAPI={(value) => (api.current = value)}
       initialData={initial}
+      UIOptions={{ canvasActions: { loadScene: false } }}
       onChange={(elements, _state, files) => {
         // onChange also fires for pointer moves; save only when something on the board changed.
         const all = api.current?.getSceneElementsIncludingDeleted() ?? elements;
@@ -62,14 +64,17 @@ function Board({ name }) {
       }}
     >
       <MainMenu>
+        <MainMenu.DefaultItems.Export />
         <MainMenu.DefaultItems.SaveAsImage />
         <MainMenu.DefaultItems.ClearCanvas />
         <MainMenu.DefaultItems.ToggleTheme />
         <MainMenu.DefaultItems.ChangeCanvasBackground />
-        <MainMenu.Item onSelect={boards.folder}>Open boards folder</MainMenu.Item>
-        <MainMenu.Item onSelect={() => boards.copyConnect().then(() => api.current.setToast({ message: 'Copied. Run one line in a terminal.' }))}>
-          Connect Claude or Codex
-        </MainMenu.Item>
+        {boards.folder && <MainMenu.Item onSelect={boards.folder}>Open boards folder</MainMenu.Item>}
+        {boards.copyConnect && (
+          <MainMenu.Item onSelect={() => boards.copyConnect().then(() => api.current.setToast({ message: 'Copied. Run one line in a terminal.' }))}>
+            Connect Claude or Codex
+          </MainMenu.Item>
+        )}
       </MainMenu>
     </Excalidraw>
   );
@@ -77,14 +82,41 @@ function Board({ name }) {
 
 function App() {
   const [names, setNames] = useState([]);
-  const [name, setName] = useState(localStorage.board || 'My board');
+  const [name, setName] = useState(boards.guest ? 'shared' : localStorage.board || 'My board');
+  const [status, setStatus] = useState({ text: '' });
+  useEffect(() => boards.onStatus?.(setStatus), []);
 
   useEffect(() => {
     const refresh = () => boards.list().then(setNames);
     refresh();
     return boards.onChanged(refresh);
   }, []);
-  useEffect(() => void (localStorage.board = name), [name]);
+  useEffect(() => void (boards.guest || (localStorage.board = name)), [name]);
+
+  const openFile = async (event) => {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!Array.isArray(data.elements)) throw new Error('not a board');
+      const base = file.name.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N} _-]/gu, ' ').trim().slice(0, 70) || 'Opened board';
+      const taken = await boards.list();
+      let next = base;
+      for (let n = 2; taken.includes(next); n++) next = `${base} ${n}`;
+      await boards.save(next, { elements: data.elements, files: data.files || {} });
+      setNames((all) => [...all, next]);
+      setName(next);
+    } catch {
+      alert('That file is not a board (.excalidraw).');
+    }
+  };
+
+  const share = () => boards.share(name).catch((e) => alert(`Could not start sharing: ${e.type || e.message}`));
+  const join = () => {
+    const code = prompt('Enter the code from the host');
+    if (code) boards.join(code);
+  };
 
   const create = (event) => {
     event.preventDefault();
@@ -98,15 +130,36 @@ function App() {
   return (
     <>
       <header>
-        <select aria-label="Board" value={name} onChange={(e) => setName(e.target.value)}>
-          {[...new Set([name, ...names])].map((n) => (
-            <option key={n}>{n}</option>
-          ))}
-        </select>
-        <form onSubmit={create}>
-          <input name="board" aria-label="New board name" placeholder="New board name" pattern="[\p{L}\p{N} _\-]{1,80}" />
-          <button>Create</button>
-        </form>
+        {!boards.guest && (
+          <>
+            <select aria-label="Board" value={name} onChange={(e) => setName(e.target.value)}>
+              {[...new Set([name, ...names])].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+            <form onSubmit={create}>
+              <input name="board" aria-label="New board name" placeholder="New board name" pattern="[\p{L}\p{N} _\-]{1,80}" />
+              <button>Create</button>
+            </form>
+            <label className="button">
+              Open file
+              <input type="file" accept=".excalidraw,application/json" onChange={openFile} hidden />
+            </label>
+            {boards.share && !status.sharing && (
+              <>
+                <button onClick={share}>Share</button>
+                <button onClick={join}>Join</button>
+              </>
+            )}
+            {status.sharing && (
+              <>
+                <button onClick={() => navigator.clipboard.writeText(boards.link())}>Copy link</button>
+                <button onClick={boards.stop}>Stop sharing</button>
+              </>
+            )}
+          </>
+        )}
+        <span role="status">{status.text}</span>
       </header>
       <main>
         <Board key={name} name={name} />

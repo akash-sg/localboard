@@ -1,5 +1,7 @@
 node_modules/
 out/
+out-web/
 dist/
 release/
+.claude/
 *.tmp

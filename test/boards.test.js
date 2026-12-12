@@ -16,6 +16,16 @@ test('newer versions win and unsafe names are refused', () => {
   assert.throws(() => boards.read('../secrets'));
 });
 
+test('a repeated change is not passed on, and ties resolve the same way everywhere', () => {
+  const { apply, merge } = require('../src/merge');
+  const doc = { elements: [], files: {} };
+  const change = { elements: [{ id: 'a', version: 1, versionNonce: 5 }] };
+  assert.ok(apply(doc, change));
+  assert.strictEqual(apply(doc, change), null);
+  const other = [{ id: 'a', version: 1, versionNonce: 3 }];
+  assert.deepStrictEqual(merge(doc.elements, other), merge(other, doc.elements));
+});
+
 test('MCP: add, read, delete', async () => {
   const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
   const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js');
