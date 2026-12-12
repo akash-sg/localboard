@@ -67,18 +67,22 @@ function Board({ name }) {
     pending.current = null;
   }, [name]);
 
+  // Brings in what others changed. Also run once the canvas is ready, because a picture or an edit
+  // that arrived while it was still loading had nowhere to go.
+  const ready = useRef(false);
+  const pull = useCallback(async () => {
+    const data = await boards.read(name);
+    const mine = new Map(api.current.getSceneElementsIncludingDeleted().map((el) => [el.id, el]));
+    const newer = data.elements.filter((el) => beats(el, mine.get(el.id)));
+    api.current.addFiles(Object.values(data.files));
+    if (!newer.length) return;
+    for (const el of hydrate(newer)) mine.set(el.id, el);
+    api.current.updateScene({ elements: restoreElements([...mine.values()], null) });
+  }, [name]);
+
   useEffect(() => {
     boards.read(name).then((data) => setInitial({ elements: hydrate(data.elements), files: data.files, scrollToContent: true }));
-    const stop = boards.onChanged(async (changed) => {
-      if (changed !== name || !api.current) return;
-      const data = await boards.read(name);
-      const mine = new Map(api.current.getSceneElementsIncludingDeleted().map((el) => [el.id, el]));
-      const newer = data.elements.filter((el) => beats(el, mine.get(el.id)));
-      api.current.addFiles(Object.values(data.files));
-      if (!newer.length) return;
-      for (const el of hydrate(newer)) mine.set(el.id, el);
-      api.current.updateScene({ elements: restoreElements([...mine.values()], null) });
-    });
+    const stop = boards.onChanged((changed) => changed === name && ready.current && pull());
     const stopCursors = boards.onCursors?.(name, (people) => {
       const collaborators = new Map(
         [...people].map(([id, p]) => [id, { id, username: p.name, button: p.button, pointer: { x: p.x, y: p.y, tool: p.tool } }]),
@@ -93,7 +97,7 @@ function Board({ name }) {
       window.removeEventListener('beforeunload', flush);
       flush();
     };
-  }, [name, flush]);
+  }, [name, flush, pull]);
 
   if (!initial) return null;
   const tools = document.getElementById('tools');
@@ -118,6 +122,10 @@ function Board({ name }) {
       UIOptions={{ canvasActions: { loadScene: false } }}
       onChange={(elements, state, files) => {
         document.documentElement.dataset.theme = state.theme; // the top bar follows the canvas
+        if (!ready.current) {
+          ready.current = true; // onChange only fires once the board has loaded
+          pull();
+        }
         // Picking any other tool puts the pen back the way it was.
         if (before && state.activeTool.type !== 'freedraw') {
           setBefore(null);
