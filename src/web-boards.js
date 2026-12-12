@@ -28,12 +28,12 @@ let lastSent = 0;
 const myCursor = (fallback, pointer, button) => {
   if (Date.now() - lastSent < 50) return null;
   lastSent = Date.now();
-  return { name: localStorage.name || fallback, x: pointer.x, y: pointer.y, button };
+  return { name: localStorage.name || fallback, x: pointer.x, y: pointer.y, button, tool: pointer.tool };
 };
 // What another device sends is not trusted: keep only the expected fields.
 const cleanCursor = (c, id) =>
   Number.isFinite(c?.x) && Number.isFinite(c?.y)
-    ? { id, name: String(c.name).slice(0, 30), x: c.x, y: c.y, button: c.button === 'down' ? 'down' : 'up' }
+    ? { id, name: String(c.name).slice(0, 30), x: c.x, y: c.y, button: c.button === 'down' ? 'down' : 'up', tool: c.tool === 'laser' ? 'laser' : 'pointer' }
     : null;
 const addPerson = (cursor) => (people.set(cursor.id, cursor), showPeople());
 const removePerson = (id) => people.delete(id) && showPeople();
@@ -219,6 +219,11 @@ window.boards.join = (code) => {
   sessionStorage.autoJoin = '1';
   location.reload();
 };
+
+addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  window.boards.installPrompt = event;
+});
 
 // Keep the app on this device so it opens again without downloading (and offline).
 navigator.serviceWorker?.register('sw.js');

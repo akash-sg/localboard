@@ -79,3 +79,8 @@ dialog .note { color: var(--muted); font-size: 13px; }
   header { gap: 0; }
   header select { max-width: 92px; padding: 0 24px 0 8px; background-position: right 8px center; }
 }
+dialog h3 { margin: 18px 0 4px; font-size: 14px; }
+dialog a.download { display: block; padding: 10px 16px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; text-align: center; text-decoration: none; }
+dialog a.download:hover { background: var(--accent-strong); }
+@media (max-width: 480px) { header .bar-button { min-width: 34px; } header select { max-width: 72px; } }
+@media (max-width: 340px) { header .bar-button { min-width: 30px; } header .bar-button.primary { padding: 0 6px; } header select { max-width: 52px; } }

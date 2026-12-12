@@ -1,60 +1,82 @@
-# Localboard
+# Localboard: a free, open-source online whiteboard
 
-A whiteboard that stays on your computer, and that Claude and Codex can draw on.
+Draw, plan and brainstorm together. No account, no sign-up, and your boards stay on your device. A simple alternative to Microsoft Whiteboard that works on Windows, Mac, Linux, Android, iPhone and iPad through the browser.
 
-- **In the browser:** <https://akash-sg.github.io/localboard/>. Phones and tablets too.
-- **Desktop app, local only.** Boards are plain `.excalidraw` files in `Localboard` in your home folder. The app window refuses all web requests; the only internet use is checking GitHub for a new version.
-- **AI sessions.** A bundled MCP server lets a local AI client list, read, draw on and erase from boards. An open board updates live.
-- **Windows** today. macOS is planned.
+**[Open Localboard in your browser](https://akash-sg.github.io/localboard/)** · **[Download for Windows](https://github.com/akash-sg/localboard/releases/latest/download/Localboard-Setup.exe)**
 
-The canvas is [Excalidraw](https://github.com/excalidraw/excalidraw) (MIT).
+![Localboard whiteboard with sticky notes, shapes and a live cursor](docs/board.png)
 
-## In the browser
+## Features
 
-Open the site and draw. It is saved in that browser, works offline after the first visit, and can be installed from the browser menu ("Install app" or "Add to Home screen").
+- Pen, shapes, arrows, text, images, eraser, laser pointer (under **More tools**)
+- Sticky notes and highlighter
+- Real-time collaboration with named cursors: share by link or code, and you approve each person
+- Works offline and installs as a web app
+- Dark mode
+- Save and open `.excalidraw` files; export PNG or SVG
+- Windows app that Claude Code and OpenAI Codex can draw on
 
-- **Sticky note** and **Highlighter** are in the top bar. While sharing, you see each other's cursors with names.
-- **Share** gives a link and a code. Others open the link, or press **Join** and type the code. A popup shows the code, and you approve each person by name.
-- Edits travel directly between devices (WebRTC). Your browser holds the board, so **keep the tab open**: when you leave, sharing stops.
-- **Menu > Save to...** writes an `.excalidraw` file; **Open file** brings one back as a new board. Do this for anything important, because clearing browser data deletes saved boards.
-- The public [PeerJS](https://peerjs.com) service introduces the devices to each other (and relays encrypted traffic on networks that block direct connections). The site itself is served by GitHub Pages.
-- AI sessions connect to the desktop app, not the website.
+## How to use
 
-## Install the desktop app
+### Draw
 
-Download the installer from the [latest release](https://github.com/akash-sg/localboard/releases/latest), or build it yourself (Node 22+):
+Open [the site](https://akash-sg.github.io/localboard/) and start. Pick a tool in the middle bar, or use **Sticky note** and **Highlighter** at the top. **New board** makes another board; the list beside it switches between them.
 
-```sh
-npm install
-npm run dist
-```
+### Share a board
 
-Run `release/Localboard Setup <version>.exe`. It is not code-signed, so Windows SmartScreen may warn you.
+1. Press **Share**.
+2. Send the link, or read out the code.
+3. When someone asks to join, press **Allow**.
 
-## Connect an AI
+![Share popup with a join code](docs/share.png)
 
-In the app, open the menu and choose **Connect Claude or Codex**. Paste the line for your client into a terminal:
+To join with a code, press **Join** and type it. **Keep your tab open**: your browser holds the board, so sharing stops when you leave.
 
-- `claude mcp add ...` for Claude Code
-- `codex mcp add ...` for OpenAI Codex
+### On a phone or tablet
 
-Then ask, for example, "draw our login flow on the board called Design".
+Open the same link. The top bar shows icons only.
 
-Only clients that run on your computer can connect; ChatGPT and Claude in a web browser cannot. Your files stay local, but **whatever the AI reads from a board is sent to that AI's provider**.
+<img src="docs/phone.png" alt="Localboard on a phone" width="300">
 
-## Updates
+### Keep it safe
 
-The desktop app (0.2.0 and later) checks GitHub at start and asks before downloading a new version. The website updates itself: reload it twice.
+Boards are saved in your browser. For anything important, use **Menu > Save to...** to write a file, because clearing browser data deletes saved boards. **Open file** brings it back.
 
-To release: raise `version` in `package.json`, commit, then push a matching tag such as `v0.3.0`. GitHub Actions builds the installer and publishes it.
+## Install
+
+Press **Get app** on the website and choose:
+
+![Get app popup with Windows download and web app install](docs/get-app.png)
+
+- **Web app:** any device. It gets an icon and opens offline. If no install window appears, use your browser menu ("Install app" or "Add to Home screen").
+- **Windows app:** [download the installer](https://github.com/akash-sg/localboard/releases/latest/download/Localboard-Setup.exe). It is not code-signed, so Windows SmartScreen may warn you: choose **More info > Run anyway** if you trust this project.
+
+The Windows app keeps each board as a file in the `Localboard` folder in your home folder. It has no sharing. It checks GitHub for new versions and asks before downloading.
+
+## Connect Claude or Codex (Windows app)
+
+Open the menu, choose **Connect Claude or Codex**, and paste the line for your client into a terminal. Then ask, for example, "draw our login flow on the board called Design". An open board updates live.
+
+Only clients running on your computer can connect; ChatGPT and Claude in a web browser cannot. **Whatever the AI reads from a board is sent to that AI's provider.**
+
+## Privacy
+
+- No accounts, analytics or ads, and no server that stores your boards.
+- Shared edits travel directly between devices (WebRTC). The public [PeerJS](https://peerjs.com) service introduces them, and relays encrypted traffic on networks that block direct connections.
+- The website is served by GitHub Pages.
 
 ## Develop
 
+Needs Node 22 or later.
+
 ```sh
-npm start   # build and run
-npm test    # board merge rules and the MCP server
+npm install
+npm start      # desktop app
+npm run web    # website, built into out-web/
+npm test       # board merge rules and the MCP server
+npm run dist   # Windows installer, in release/
 ```
 
-## License
+To release: raise `version` in `package.json`, commit, and push a matching tag such as `v0.3.0`. GitHub Actions publishes the installer, and installed apps are offered the update.
 
-[MIT](LICENSE)
+Built on [Excalidraw](https://github.com/excalidraw/excalidraw). [MIT license](LICENSE).

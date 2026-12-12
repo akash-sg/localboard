@@ -1,7 +1,7 @@
 {
   "name": "localboard",
   "productName": "Localboard",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "A local-only whiteboard that Claude and Codex can draw on",
   "author": "akash-sg",
   "license": "MIT",
@@ -25,7 +25,7 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Localboard-Setup-${version}.exe"
+      "artifactName": "Localboard-Setup.${ext}"
     },
     "directories": {
       "output": "release"

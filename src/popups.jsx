@@ -38,6 +38,34 @@ function CopyButton({ text, children, primary }) {
   );
 }
 
+const INSTALLER = 'https://github.com/akash-sg/localboard/releases/latest/download/Localboard-Setup.exe';
+
+export function GetAppPopup({ open, onClose }) {
+  const [help, setHelp] = useState(false);
+  const installed = matchMedia('(display-mode: standalone)').matches;
+  // Chrome, Edge and Android can install directly; Safari and Firefox need the person to do it.
+  const install = () => {
+    if (boards.installPrompt) boards.installPrompt.prompt().then(onClose);
+    else setHelp(true);
+  };
+  return (
+    <Popup open={open} onClose={onClose} title="Get Localboard">
+      <h3>Windows app</h3>
+      <p className="note">Boards are files on your PC, and Claude Code or Codex can draw on them. Windows may warn you, because the installer is not code-signed.</p>
+      <a className="download" href={INSTALLER}>
+        Download for Windows (.exe)
+      </a>
+      <h3>Web app</h3>
+      <p className="note">Works on phones, tablets and any computer, opens offline, and can share boards.</p>
+      {installed ? <p>Already installed ✓</p> : <button onClick={install}>Install as web app</button>}
+      {help && <p className="note">Open your browser menu and choose “Install app” or “Add to Home screen”. On iPhone and iPad, use Safari’s Share button.</p>}
+      <div className="row end">
+        <button onClick={onClose}>Close</button>
+      </div>
+    </Popup>
+  );
+}
+
 export function NewBoardPopup({ open, onClose, onCreate }) {
   const submit = (event) => {
     event.preventDefault();

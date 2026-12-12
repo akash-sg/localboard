@@ -2,6 +2,7 @@ import React from 'react';
 
 const PATHS = {
   plus: 'M12 5v14M5 12h14',
+  download: 'M12 3v12M8 11l4 4 4-4M4 19h16',
   open: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   sticky: 'M5 4h14v10l-6 6H5zM13 20v-6h6',
   highlighter: 'm9 11-5 5v3h7l2-2M14 6l4 4M12 8l4-4 4 4-8 8-4-4z',

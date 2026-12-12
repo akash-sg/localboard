@@ -6,7 +6,7 @@ import '@excalidraw/excalidraw/index.css';
 import './style.css';
 import { Button } from './icons.jsx';
 import { beats } from './merge';
-import { JoinPopup, NewBoardPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
+import { GetAppPopup, JoinPopup, NewBoardPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
 
 const { boards } = window;
 
@@ -81,7 +81,7 @@ function Board({ name }) {
     });
     const stopCursors = boards.onCursors?.(name, (people) => {
       const collaborators = new Map(
-        [...people].map(([id, p]) => [id, { id, username: p.name, button: p.button, pointer: { x: p.x, y: p.y, tool: 'pointer' } }]),
+        [...people].map(([id, p]) => [id, { id, username: p.name, button: p.button, pointer: { x: p.x, y: p.y, tool: p.tool } }]),
       );
       api.current?.updateScene({ collaborators });
     });
@@ -183,7 +183,7 @@ function App() {
     }
   };
 
-  const [popup, setPopup] = useState(null); // 'new' | 'share' | 'join'
+  const [popup, setPopup] = useState(null); // 'new' | 'share' | 'join' | 'get'
   const fileInput = useRef(null);
   const closePopup = useCallback(() => setPopup(null), []);
   const share = async () => {
@@ -225,6 +225,7 @@ function App() {
         <span role="status">{status.text}</span>
         <span className="spacer" />
         <span id="tools" />
+        {(boards.share || boards.guest) && <Button icon="download" label="Get app" onClick={() => setPopup('get')} />}
         {boards.share && (
           <>
             <span className="divider" />
@@ -238,6 +239,7 @@ function App() {
       <main>
         <Board key={name} name={name} />
       </main>
+      {(boards.share || boards.guest) && <GetAppPopup open={popup === 'get'} onClose={closePopup} />}
       <NewBoardPopup open={popup === 'new'} onClose={closePopup} onCreate={create} />
       {boards.share && (
         <>
