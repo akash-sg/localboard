@@ -34,7 +34,7 @@ Promise.all([
   esbuild.build({ ...node, entryPoints: ['src/mcp.js'], outfile: 'out/mcp.js' }),
   esbuild.build({ ...ui, entryPoints: ['src/app.jsx'], outfile: 'out/app.js' }),
 ]).then(() => {
-  for (const f of ['index.html', 'env.js', 'preload.js']) fs.copyFileSync(`src/${f}`, `out/${f}`);
+  for (const f of ['index.html', 'env.js', 'preload.js', 'icon.svg']) fs.copyFileSync(`src/${f}`, `out/${f}`);
   const fonts = 'node_modules/@excalidraw/excalidraw/dist/prod/fonts';
   fs.cpSync(fonts, 'out/fonts', { recursive: true });
   return web(fonts);

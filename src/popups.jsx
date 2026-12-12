@@ -38,6 +38,30 @@ function CopyButton({ text, children, primary }) {
   );
 }
 
+export function NewBoardPopup({ open, onClose, onCreate }) {
+  const submit = (event) => {
+    event.preventDefault();
+    const name = event.target.elements.board.value.trim();
+    if (name) onCreate(name);
+  };
+  return (
+    <Popup open={open} onClose={onClose} title="New board">
+      <form onSubmit={submit}>
+        <label>
+          Name
+          <input name="board" placeholder="For example, Sprint planning" pattern="[\p{L}\p{N} _\-]{1,80}" title="Letters, numbers, spaces, - and _" autoComplete="off" autoFocus required />
+        </label>
+        <div className="row end">
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="primary">Create</button>
+        </div>
+      </form>
+    </Popup>
+  );
+}
+
 export function SharePopup({ open, onClose, status }) {
   return (
     <Popup open={open && !!status.sharing} onClose={onClose} title={`Share “${status.board}”`}>

@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { CaptureUpdateAction, Excalidraw, MainMenu, convertToExcalidrawElements, restoreElements } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
+import './style.css';
+import { Button } from './icons.jsx';
 import { beats } from './merge';
-import { JoinPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
+import { JoinPopup, NewBoardPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
 
 const { boards } = window;
 
@@ -99,10 +101,13 @@ function Board({ name }) {
     <>
     {createPortal(
       <>
-        <button onClick={() => addSticky(api.current)}>Sticky note</button>
-        <button aria-pressed={!!before} onClick={() => (before ? api.current.setActiveTool({ type: 'selection' }) : highlight())}>
-          Highlighter
-        </button>
+        <Button icon="sticky" label="Sticky note" onClick={() => addSticky(api.current)} />
+        <Button
+          icon="highlighter"
+          label="Highlighter"
+          aria-pressed={!!before}
+          onClick={() => (before ? api.current.setActiveTool({ type: 'selection' }) : highlight())}
+        />
       </>,
       tools,
     )}
@@ -112,6 +117,7 @@ function Board({ name }) {
       initialData={initial}
       UIOptions={{ canvasActions: { loadScene: false } }}
       onChange={(elements, state, files) => {
+        document.documentElement.dataset.theme = state.theme; // the top bar follows the canvas
         // Picking any other tool puts the pen back the way it was.
         if (before && state.activeTool.type !== 'freedraw') {
           setBefore(null);
@@ -177,7 +183,8 @@ function App() {
     }
   };
 
-  const [popup, setPopup] = useState(null); // 'share' | 'join'
+  const [popup, setPopup] = useState(null); // 'new' | 'share' | 'join'
+  const fileInput = useRef(null);
   const closePopup = useCallback(() => setPopup(null), []);
   const share = async () => {
     try {
@@ -188,47 +195,50 @@ function App() {
     }
   };
 
-  const create = (event) => {
-    event.preventDefault();
-    const next = event.target.elements.board.value.trim();
-    if (!next) return;
+  const create = (next) => {
     setNames((all) => [...new Set([...all, next])]);
     setName(next);
-    event.target.reset();
+    closePopup();
   };
 
   return (
     <>
       <header>
+        <div className="brand">
+          <img src="icon.svg" alt="" />
+          <span>Localboard</span>
+        </div>
         {!boards.guest && (
           <>
-            <select aria-label="Board" value={name} onChange={(e) => setName(e.target.value)}>
-              {[...new Set([name, ...names])].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-            <form onSubmit={create}>
-              <input name="board" aria-label="New board name" placeholder="New board name" pattern="[\p{L}\p{N} _\-]{1,80}" />
-              <button>Create</button>
-            </form>
-            <label className="button">
-              Open file
-              <input type="file" accept=".excalidraw,application/json" onChange={openFile} hidden />
-            </label>
-            {boards.share && (
-              <>
-                <button onClick={share}>{status.sharing ? `Sharing · ${status.count} joined` : 'Share'}</button>
-                <button onClick={() => setPopup('join')}>Join</button>
-              </>
-            )}
+            <div className="group">
+              <select aria-label="Board" value={name} onChange={(e) => setName(e.target.value)}>
+                {[...new Set([name, ...names])].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+              <Button icon="plus" label="New board" className="soft" onClick={() => setPopup('new')} />
+              <Button icon="open" label="Open file" onClick={() => fileInput.current.click()} />
+              <input ref={fileInput} type="file" accept=".excalidraw,application/json" onChange={openFile} hidden />
+            </div>
           </>
         )}
-        <span id="tools" />
         <span role="status">{status.text}</span>
+        <span className="spacer" />
+        <span id="tools" />
+        {boards.share && (
+          <>
+            <span className="divider" />
+            <div className="group">
+              <Button icon="join" label="Join" onClick={() => setPopup('join')} />
+              <Button icon="share" label={status.sharing ? `Sharing · ${status.count}` : 'Share'} className="primary" onClick={share} />
+            </div>
+          </>
+        )}
       </header>
       <main>
         <Board key={name} name={name} />
       </main>
+      <NewBoardPopup open={popup === 'new'} onClose={closePopup} onCreate={create} />
       {boards.share && (
         <>
           <SharePopup open={popup === 'share'} onClose={closePopup} status={status} />
