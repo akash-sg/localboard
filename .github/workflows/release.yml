@@ -18,3 +18,7 @@ jobs:
       - run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # lets the next update download only what changed
+      - run: gh release upload ${{ github.ref_name }} (Get-Item release/*.blockmap) --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

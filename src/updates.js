@@ -12,6 +12,7 @@ module.exports = function checkForUpdates(win) {
       message: `Localboard ${version} is available`,
       detail: 'Your boards are kept. The app restarts after the download.',
       buttons: ['Update now', 'Later'],
+      defaultId: 1, // an accidental Enter must not start a download
       cancelId: 1,
     });
     if (response === 0) autoUpdater.downloadUpdate().catch(() => dialog.showErrorBox('Update failed', 'Please try again later.'));

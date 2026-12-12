@@ -16,12 +16,12 @@ const ui = {
 async function web(fonts) {
   fs.rmSync('out-web', { recursive: true, force: true });
   await esbuild.build({ ...ui, entryPoints: ['src/web.js'], outfile: 'out-web/app.js' });
-  for (const f of ['env.js', 'sw.js', 'manifest.webmanifest', 'icon.svg']) fs.copyFileSync(`src/${f}`, `out-web/${f}`);
+  for (const f of ['env.js', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']) fs.copyFileSync(`src/${f}`, `out-web/${f}`);
   // Only the connection service is reachable; boards themselves travel device to device.
   const html = fs
     .readFileSync('src/index.html', 'utf8')
     .replace("worker-src 'self' blob:", "worker-src 'self' blob:; connect-src 'self' data: blob: https://0.peerjs.com wss://0.peerjs.com")
-    .replace('<title>', '<link rel="manifest" href="manifest.webmanifest" />\n    <link rel="icon" href="icon.svg" />\n    <title>');
+    .replace('<title>', '<link rel="manifest" href="manifest.webmanifest" />\n    <link rel="icon" href="icon.svg" />\n    <link rel="apple-touch-icon" href="icon-192.png" />\n    <title>');
   fs.writeFileSync('out-web/index.html', html);
   fs.cpSync(fonts, 'out-web/fonts', { recursive: true });
 }
