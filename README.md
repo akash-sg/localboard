@@ -3,7 +3,7 @@
 A whiteboard that stays on your computer, and that Claude and Codex can draw on.
 
 - **In the browser:** <https://akash-sg.github.io/localboard/>. Phones and tablets too.
-- **Desktop app, local only.** Boards are plain `.excalidraw` files in `Localboard` in your home folder. The app refuses all web requests.
+- **Desktop app, local only.** Boards are plain `.excalidraw` files in `Localboard` in your home folder. The app window refuses all web requests; the only internet use is checking GitHub for a new version.
 - **AI sessions.** A bundled MCP server lets a local AI client list, read, draw on and erase from boards. An open board updates live.
 - **Windows** today. macOS is planned.
 
@@ -22,7 +22,7 @@ Open the site and draw. It is saved in that browser, works offline after the fir
 
 ## Install the desktop app
 
-Build the installer (Node 22+):
+Download the installer from the [latest release](https://github.com/akash-sg/localboard/releases/latest), or build it yourself (Node 22+):
 
 ```sh
 npm install
@@ -41,6 +41,12 @@ In the app, open the menu and choose **Connect Claude or Codex**. Paste the line
 Then ask, for example, "draw our login flow on the board called Design".
 
 Only clients that run on your computer can connect; ChatGPT and Claude in a web browser cannot. Your files stay local, but **whatever the AI reads from a board is sent to that AI's provider**.
+
+## Updates
+
+The desktop app (0.2.0 and later) checks GitHub at start and asks before downloading a new version. The website updates itself: reload it twice.
+
+To release: raise `version` in `package.json`, commit, then push a matching tag such as `v0.3.0`. GitHub Actions builds the installer and publishes it.
 
 ## Develop
 

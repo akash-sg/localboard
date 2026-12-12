@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, session, clipboard, shell } = require('elec
 const fs = require('node:fs');
 const path = require('node:path');
 const boards = require('./boards');
+const checkForUpdates = require('./updates');
 
 function connectCommands() {
   const script = path.join(app.getAppPath(), 'out', 'mcp.js');
@@ -45,6 +46,7 @@ app.whenReady().then(() => {
   });
 
   win.loadFile(path.join(__dirname, 'index.html'));
+  checkForUpdates(win);
 });
 
 app.on('window-all-closed', () => app.quit());
