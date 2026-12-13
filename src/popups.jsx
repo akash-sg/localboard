@@ -236,6 +236,12 @@ export function HelpPopup({ open, onClose, onFeedback }) {
       <p>
         <button onClick={onFeedback}>Send feedback</button>
       </p>
+      <p className="note">
+        Built on Excalidraw.{' '}
+        <a href={boards.folder ? 'https://akash-sg.github.io/localboard/notices.txt' : 'notices.txt'} target="_blank" rel="noreferrer">
+          Open-source licenses
+        </a>
+      </p>
       <div className="row end">
         <button onClick={onClose}>Close</button>
       </div>

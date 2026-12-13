@@ -93,4 +93,4 @@ npm run dist   # Windows installer, in release/
 
 To release: raise `version` in `package.json`, commit, and push a matching tag such as `v0.3.0`. GitHub Actions publishes the installer, and installed apps are offered the update.
 
-Built on [Excalidraw](https://github.com/excalidraw/excalidraw). [MIT license](LICENSE).
+Built on [Excalidraw](https://github.com/excalidraw/excalidraw). [MIT license](LICENSE). Licenses of the bundled software: [notices](https://akash-sg.github.io/localboard/notices.txt).
