@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('boards', {
   read: (name) => ipcRenderer.invoke('read', name),
   save: (name, data) => ipcRenderer.invoke('save', name, data),
   rename: (from, to) => ipcRenderer.invoke('rename', from, to),
+  remove: (name) => ipcRenderer.invoke('remove', name),
   setAutoSave: (on) => ipcRenderer.invoke('auto-save', on),
   saveNow: () => ipcRenderer.invoke('save-now'),
   onDirty: (fn) => {

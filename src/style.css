@@ -91,3 +91,19 @@ dialog a.download { color: #fff; }
 @media (max-width: 480px) { header .bar-button.wide-only { display: none; } }
 /* Very narrow phones: a second row rather than a sideways scroll. */
 @media (max-width: 480px) { header { flex-wrap: wrap; row-gap: 4px; padding-block: 6px; } }
+main { position: relative; }
+.stylebar { position: absolute; left: 50%; bottom: 16px; z-index: 5; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: 0 4px 16px #0002; white-space: nowrap; }
+.stylebar label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.stylebar input { width: 140px; accent-color: var(--accent); }
+.stylebar label span { min-width: 24px; }
+.stylebar .swatch { width: 24px; height: 24px; padding: 0; border: 2px solid #0002; border-radius: 6px; cursor: pointer; }
+.stylebar .swatch[aria-pressed='true'] { border-color: var(--accent); }
+.update { position: absolute; left: 50%; top: 72px; z-index: 6; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 12px; background: var(--accent); color: #fff; white-space: nowrap; box-shadow: 0 8px 24px #0003; }
+.update button { padding: 6px 12px; border: 0; border-radius: 8px; background: #fff; color: #333; font: inherit; cursor: pointer; }
+.bar-button.keep-text { padding: 0 12px; }
+dialog select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+dialog label.check { flex-direction: row; align-items: center; color: var(--text); }
+dialog button.danger { background: #c92a2a; border-color: #c92a2a; color: #fff; font-weight: 600; }
+dialog button.danger:hover { background: #a61e1e; }
+@media (max-width: 720px) { .stylebar { bottom: 80px; } .stylebar input { width: 90px; } .stylebar label { font-size: 0; } .stylebar label span { font-size: 13px; } }
+@media (max-width: 1220px) { .bar-button.keep-text span { display: inline; } }

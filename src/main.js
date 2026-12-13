@@ -24,7 +24,11 @@ app.whenReady().then(() => {
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false },
   });
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // Only this project's own pages may be opened, and in the person's browser.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\/(github\.com\/akash-sg\/localboard|akash-sg\.github\.io\/localboard)(\/|#|$)/.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
 
   // With auto save off, changes wait here until the person saves them.
@@ -57,6 +61,12 @@ app.whenReady().then(() => {
       unsaved.set(to, unsaved.get(from));
       unsaved.delete(from);
     }
+  });
+  ipcMain.handle('remove', async (_e, name) => {
+    unsaved.delete(name);
+    tellDirty();
+    // To the Recycle Bin, so a mistake can be undone.
+    if (fs.existsSync(boards.file(name))) await shell.trashItem(boards.file(name));
   });
   ipcMain.handle('auto-save', (_e, on) => {
     autoSave = !!on;

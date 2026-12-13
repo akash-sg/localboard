@@ -7,7 +7,7 @@ import './style.css';
 import { Button } from './icons.jsx';
 import { beats } from './merge';
 import { parseReply, question } from './ai';
-import { AskAiPopup, BoardNamePopup, GetAppPopup, HelpPopup, JoinPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
+import { AskAiPopup, BoardNamePopup, ConfirmPopup, FeedbackPopup, GetAppPopup, HelpPopup, JoinPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
 
 const { boards } = window;
 
@@ -18,7 +18,13 @@ function hydrate(elements) {
   return restoreElements([...elements.filter((el) => el.version), ...drawn], null);
 }
 
-// A yellow square with text in it; double-click to type.
+const NOTE_COLORS = { Yellow: '#ffec99', Green: '#b2f2bb', Pink: '#ffc9c9', Blue: '#a5d8ff', Purple: '#d0bfff' };
+const SHAPES = ['rectangle', 'ellipse', 'diamond', 'line', 'arrow', 'freedraw'];
+
+// A changed copy that Excalidraw and the other devices recognise as newer.
+const bump = (el, changes) => ({ ...el, ...changes, version: el.version + 1, versionNonce: Math.floor(Math.random() * 2 ** 31), updated: Date.now() });
+
+// A coloured square with text in it; double-click to type.
 function addSticky(api) {
   const { width, height, scrollX, scrollY, zoom, selectedElementIds } = api.getAppState();
   const all = api.getSceneElementsIncludingDeleted();
@@ -30,7 +36,8 @@ function addSticky(api) {
       y: height / 2 / zoom.value - scrollY - 90 + shift,
       width: 180,
       height: 180,
-      backgroundColor: '#ffec99',
+      backgroundColor: localStorage.sticky || NOTE_COLORS.Yellow,
+      customData: { sticky: true },
       strokeColor: 'transparent',
       fillStyle: 'solid',
       roughness: 0,
@@ -47,8 +54,61 @@ function addSticky(api) {
 
 const PEN = ['currentItemStrokeColor', 'currentItemStrokeWidth', 'currentItemOpacity'];
 
-function Board({ name, autoSave, onToggleAutoSave, onOpen }) {
+function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onBackup }) {
   const [asking, setAsking] = useState(false);
+  // The small bar at the bottom: line thickness and note colour.
+  const [bar, setBar] = useState({});
+  const restyle = (matches, changes, appState) => {
+    const all = api.current.getSceneElementsIncludingDeleted();
+    const selected = api.current.getAppState().selectedElementIds;
+    api.current.updateScene({
+      elements: all.map((el) => (selected[el.id] && matches(el) ? bump(el, changes) : el)),
+      appState,
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+  };
+  const isNote = (el) => !!el.customData?.sticky;
+  const setThickness = (width) => restyle((el) => SHAPES.includes(el.type) && !isNote(el), { strokeWidth: width }, { currentItemStrokeWidth: width });
+  const setNoteColor = (color) => {
+    localStorage.sticky = color;
+    restyle(isNote, { backgroundColor: color });
+  };
+  const updateBar = (elements, state) => {
+    const selected = elements.filter((el) => state.selectedElementIds[el.id] && !el.isDeleted);
+    const lines = selected.filter((el) => SHAPES.includes(el.type) && !isNote(el));
+    const notes = selected.filter(isNote);
+    const next = {
+      width: lines.length || SHAPES.includes(state.activeTool.type) ? (lines[0]?.strokeWidth ?? state.currentItemStrokeWidth) : null,
+      note: notes[0]?.backgroundColor ?? null,
+    };
+    setBar((old) => (old.width === next.width && old.note === next.note ? old : next));
+  };
+
+  // While following, show what the presenter shows, whatever the size of this screen.
+  const view = useRef(null);
+  const following = useRef(follow);
+  following.current = follow;
+  const showView = () => {
+    const v = view.current;
+    if (!v || !following.current || !api.current) return;
+    const { width, height } = api.current.getAppState();
+    const zoom = Math.min(3, Math.max(0.1, Math.min(width / v.w, height / v.h)));
+    api.current.updateScene({ appState: { zoom: { value: zoom }, scrollX: width / 2 / zoom - v.x, scrollY: height / 2 / zoom - v.y } });
+  };
+  useEffect(() => boards.onView?.((next) => ((view.current = next), showView())), []);
+  useEffect(showView, [follow]);
+  const lastView = useRef('');
+  const sendView = ({ width, height, scrollX, scrollY, zoom }) => {
+    if (!boards.sendView) return;
+    const w = width / zoom.value;
+    const h = height / zoom.value;
+    const next = { x: w / 2 - scrollX, y: h / 2 - scrollY, w, h };
+    const key = Object.values(next).map(Math.round).join();
+    if (key === lastView.current) return;
+    lastView.current = key;
+    boards.sendView(name, next);
+  };
+
   const addFromAi = (reply) => {
     const added = convertToExcalidrawElements(parseReply(reply));
     api.current.updateScene({ elements: [...api.current.getSceneElementsIncludingDeleted(), ...added], captureUpdate: CaptureUpdateAction.IMMEDIATELY });
@@ -110,7 +170,7 @@ function Board({ name, autoSave, onToggleAutoSave, onOpen }) {
   const tools = document.getElementById('tools');
   return (
     <>
-    {createPortal(
+    {!viewOnly && createPortal(
       <>
         <Button icon="sticky" label="Sticky note" onClick={() => addSticky(api.current)} />
         <Button
@@ -126,18 +186,21 @@ function Board({ name, autoSave, onToggleAutoSave, onOpen }) {
       onPointerUpdate={({ pointer, button }) => boards.sendCursor?.(name, pointer, button)}
       excalidrawAPI={(value) => (api.current = value)}
       initialData={initial}
+      viewModeEnabled={viewOnly}
       UIOptions={{ canvasActions: { loadScene: false } }}
       onChange={(elements, state, files) => {
         document.documentElement.dataset.theme = state.theme; // the top bar follows the canvas
         if (!ready.current) {
           ready.current = true; // onChange only fires once the board has loaded
-          pull();
+          pull().then(showView);
         }
         // Picking any other tool puts the pen back the way it was.
         if (before && state.activeTool.type !== 'freedraw') {
           setBefore(null);
           api.current.updateScene({ appState: before });
         }
+        updateBar(elements, state);
+        sendView(state);
         // onChange also fires for pointer moves; save only when something on the board changed.
         const all = api.current?.getSceneElementsIncludingDeleted() ?? elements;
         const stamp = [...all.map((el) => `${el.id}:${el.version}`), ...Object.keys(files)].join();
@@ -151,13 +214,16 @@ function Board({ name, autoSave, onToggleAutoSave, onOpen }) {
       <MainMenu>
         <MainMenu.DefaultItems.Export />
         <MainMenu.DefaultItems.SaveAsImage />
-        <MainMenu.DefaultItems.ClearCanvas />
+        {!viewOnly && <MainMenu.DefaultItems.ClearCanvas />}
         <MainMenu.DefaultItems.ToggleTheme />
         <MainMenu.DefaultItems.ChangeCanvasBackground />
         {!boards.guest && <MainMenu.Item onSelect={() => onOpen('rename')}>Rename board</MainMenu.Item>}
         {!boards.guest && <MainMenu.Item onSelect={onToggleAutoSave}>Auto save: {autoSave ? 'on' : 'off'}</MainMenu.Item>}
-        <MainMenu.Item onSelect={() => setAsking(true)}>Ask an AI</MainMenu.Item>
+        {!boards.guest && <MainMenu.Item onSelect={() => onOpen('delete')}>Delete board</MainMenu.Item>}
+        {!boards.guest && <MainMenu.Item onSelect={onBackup}>Back up all boards</MainMenu.Item>}
+        {!viewOnly && <MainMenu.Item onSelect={() => setAsking(true)}>Ask an AI</MainMenu.Item>}
         <MainMenu.Item onSelect={() => onOpen('help')}>Help</MainMenu.Item>
+        <MainMenu.Item onSelect={() => onOpen('feedback')}>Send feedback</MainMenu.Item>
         {boards.folder && <MainMenu.Item onSelect={boards.folder}>Open boards folder</MainMenu.Item>}
         {boards.copyConnect && (
           <MainMenu.Item onSelect={() => boards.copyConnect().then(() => api.current.setToast({ message: 'Copied. Run one line in a terminal.' }))}>
@@ -166,6 +232,21 @@ function Board({ name, autoSave, onToggleAutoSave, onOpen }) {
         )}
       </MainMenu>
     </Excalidraw>
+    {!viewOnly && (bar.width != null || bar.note) && (
+      <div className="stylebar" onMouseDown={(e) => e.target.tagName === 'BUTTON' && e.preventDefault()}>
+        {bar.width != null && (
+          <label>
+            Thickness
+            <input type="range" min="0.5" max="12" step="0.5" value={bar.width} onChange={(e) => setThickness(Number(e.target.value))} />
+            <span>{bar.width}</span>
+          </label>
+        )}
+        {bar.note &&
+          Object.entries(NOTE_COLORS).map(([label, color]) => (
+            <button key={color} type="button" className="swatch" style={{ background: color }} aria-label={`${label} note`} title={label} aria-pressed={bar.note === color} onClick={() => setNoteColor(color)} />
+          ))}
+      </div>
+    )}
     <AskAiPopup open={asking} onClose={() => setAsking(false)} question={() => question(api.current.getSceneElements())} onReply={addFromAi} />
     </>
   );
@@ -184,26 +265,56 @@ function App() {
   }, []);
   useEffect(() => void (boards.guest || (localStorage.board = name)), [name]);
 
+  // Adds a board from a file under a free name, never over an existing one.
+  const importBoard = async (title, data, taken) => {
+    const base = String(title).replace(/[^\p{L}\p{N} _-]/gu, ' ').trim().slice(0, 70) || 'Opened board';
+    let next = base;
+    for (let n = 2; taken.some((t) => t.toLowerCase() === next.toLowerCase()); n++) next = `${base} ${n}`;
+    await boards.save(next, { elements: data.elements, files: data.files || {} });
+    taken.push(next);
+    return next;
+  };
+
   const openFile = async (event) => {
     const [file] = event.target.files;
     event.target.value = '';
     if (!file) return;
     try {
       const data = JSON.parse(await file.text());
-      if (!Array.isArray(data.elements)) throw new Error('not a board');
-      const base = file.name.replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N} _-]/gu, ' ').trim().slice(0, 70) || 'Opened board';
       const taken = await boards.list();
-      let next = base;
-      for (let n = 2; taken.includes(next); n++) next = `${base} ${n}`;
-      await boards.save(next, { elements: data.elements, files: data.files || {} });
-      setNames((all) => [...all, next]);
-      setName(next);
+      const entries = data.type === 'localboard-backup' ? Object.entries(data.boards) : [[file.name.replace(/\.[^.]*$/, ''), data]];
+      const added = [];
+      for (const [title, board] of entries) {
+        if (Array.isArray(board?.elements)) added.push(await importBoard(title, board, taken));
+      }
+      if (!added.length) throw new Error('not a board');
+      setNames((all) => [...all, ...added]);
+      setName(added[0]);
     } catch {
-      alert('That file is not a board (.excalidraw).');
+      alert('That file is not a board (.excalidraw) or a Localboard backup.');
     }
   };
 
-  const [popup, setPopup] = useState(null); // 'new' | 'rename' | 'share' | 'join' | 'get' | 'help'
+  const backup = async () => {
+    window.dispatchEvent(new Event('beforeunload')); // hand over the last strokes first
+    const all = {};
+    for (const n of await boards.list()) all[n] = await boards.read(n);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify({ type: 'localboard-backup', version: 1, boards: all })], { type: 'application/json' }));
+    link.download = `localboard-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  };
+
+  const [popup, setPopup] = useState(location.hash === '#feedback' ? 'feedback' : null);
+  const [epoch, setEpoch] = useState(0); // remounts the canvas after a delete
+  const [follow, setFollow] = useState(true);
+  const [updateReady, setUpdateReady] = useState(!!boards.updateReady);
+  useEffect(() => {
+    const show = () => setUpdateReady(true);
+    addEventListener('boards-update', show);
+    return () => removeEventListener('boards-update', show);
+  }, []); // 'new' | 'rename' | 'delete' | 'share' | 'join' | 'get' | 'help' | 'feedback'
   const [autoSave, setAutoSave] = useState(localStorage.autoSave !== 'off');
   const [dirty, setDirty] = useState(false);
   useEffect(() => boards.onDirty?.(setDirty), []);
@@ -241,6 +352,19 @@ function App() {
       alert('A board with that name exists already.');
     }
   };
+  const remove = async () => {
+    closePopup();
+    window.dispatchEvent(new Event('beforeunload'));
+    try {
+      await boards.remove(name);
+      const rest = (await boards.list()).filter((n) => n !== name);
+      setNames(rest);
+      setName(rest[0] || 'My board');
+      setEpoch((n) => n + 1);
+    } catch {
+      alert('The board could not be deleted.');
+    }
+  };
   let number = 2;
   while (names.includes(`Board ${number}`)) number++;
 
@@ -261,11 +385,16 @@ function App() {
               </select>
               <Button icon="plus" label="New board" className="soft" onClick={() => setPopup('new')} />
               <Button icon="open" label="Open file" onClick={() => fileInput.current.click()} />
-              <input ref={fileInput} type="file" accept=".excalidraw,application/json" onChange={openFile} hidden />
+              <input ref={fileInput} type="file" accept=".excalidraw,.json,application/json" onChange={openFile} hidden />
             </div>
           </>
         )}
         <span role="status">{status.text}</span>
+        {status.presenting && boards.guest && (
+          <button type="button" className="bar-button soft keep-text" aria-pressed={follow} onClick={() => setFollow((on) => !on)}>
+            {follow ? 'Following host' : 'Follow host'}
+          </button>
+        )}
         <span className="spacer" />
         {!boards.guest && !autoSave && (
           <Button icon="save" label={dirty ? 'Save' : 'Saved'} className="soft" disabled={!dirty} onClick={() => boards.saveNow()} />
@@ -284,12 +413,38 @@ function App() {
         )}
       </header>
       <main>
-        <Board key={name} name={name} autoSave={autoSave} onToggleAutoSave={() => setAutoSave((on) => !on)} onOpen={setPopup} />
+        <Board
+          key={`${name}:${epoch}`}
+          name={name}
+          autoSave={autoSave}
+          viewOnly={!!status.viewOnly}
+          follow={follow}
+          onToggleAutoSave={() => setAutoSave((on) => !on)}
+          onOpen={setPopup}
+          onBackup={backup}
+        />
+        {updateReady && (
+          <div className="update" role="alert">
+            A new version is ready.
+            <button type="button" onClick={() => location.reload()}>
+              Reload
+            </button>
+          </div>
+        )}
       </main>
       {(boards.share || boards.guest) && <GetAppPopup open={popup === 'get'} onClose={closePopup} />}
       <BoardNamePopup open={popup === 'new'} onClose={closePopup} title="New board" action="Create" suggestion={`Board ${number}`} onSubmit={create} />
       <BoardNamePopup open={popup === 'rename'} onClose={closePopup} title="Rename board" action="Rename" suggestion={name} onSubmit={rename} />
-      <HelpPopup open={popup === 'help'} onClose={closePopup} />
+      <HelpPopup open={popup === 'help'} onClose={closePopup} onFeedback={() => setPopup('feedback')} />
+      <FeedbackPopup open={popup === 'feedback'} onClose={closePopup} />
+      <ConfirmPopup
+        open={popup === 'delete'}
+        onClose={closePopup}
+        title={`Delete “${name}”?`}
+        text={boards.folder ? 'The board file goes to the Recycle Bin.' : 'This cannot be undone. Use Back up all boards first if you may need it.'}
+        action="Delete"
+        onConfirm={remove}
+      />
       {boards.share && (
         <>
           <SharePopup open={popup === 'share'} onClose={closePopup} status={status} />

@@ -13,7 +13,9 @@ Draw, plan and brainstorm together. No account, no sign-up, and your boards stay
 - Real-time collaboration with named cursors: share by link or code, and you approve each person
 - Works offline and installs as a web app
 - Dark mode
-- Rename boards; auto save on or off, with a prompt before closing unsaved work
+- Rename and delete boards, back them all up; auto save on or off, with a prompt before closing unsaved work
+- Line thickness slider and sticky note colours
+- Share to edit or view only, remove people, or make everyone follow your view
 - Use any AI chat by copy and paste, and a built-in Help guide
 - Save and open `.excalidraw` files; export PNG or SVG
 - Windows app that Claude Code and OpenAI Codex can draw on
@@ -32,7 +34,7 @@ Open [the site](https://akash-sg.github.io/localboard/) and start. Pick a tool i
 
 1. Press **Share**.
 2. Send the link, or read out the code.
-3. When someone asks to join, press **Allow**.
+3. When someone asks to join, choose **Allow editing** or **View only**. In the Share window you can change that, remove someone, or turn on **Everyone follows my view**.
 
 ![Share popup with a join code](docs/share.png)
 
@@ -71,6 +73,11 @@ Only clients running on your computer can connect; ChatGPT and Claude in a web b
 - The public website counts visits with [GoatCounter](https://www.goatcounter.com) (no cookies). It is sent a fixed page name, never your boards, names or share codes. The Windows app is not counted.
 - Shared edits travel directly between devices (WebRTC). The public [PeerJS](https://peerjs.com) service introduces them, and relays encrypted traffic on networks that block direct connections.
 - The website is served by GitHub Pages.
+- **Send feedback**, when offered, goes through [Web3Forms](https://web3forms.com) and contains only what you type.
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Develop
 

@@ -122,15 +122,101 @@ export function AskAiPopup({ open, onClose, question, onReply }) {
   );
 }
 
-export function HelpPopup({ open, onClose }) {
+export function ConfirmPopup({ open, onClose, title, text, action, onConfirm }) {
+  return (
+    <Popup open={open} onClose={onClose} title={title}>
+      <p>{text}</p>
+      <div className="row end">
+        <button autoFocus onClick={onClose}>
+          Cancel
+        </button>
+        <button className="danger" onClick={onConfirm}>
+          {action}
+        </button>
+      </div>
+    </Popup>
+  );
+}
+
+// Feedback is forwarded to the maintainer's email by Web3Forms. The key only allows sending to that
+// address, so it can be public. While it is empty, people are pointed to GitHub instead.
+const FEEDBACK_KEY = '';
+const ISSUES = 'https://github.com/akash-sg/localboard/issues';
+
+function FeedbackForm() {
+  const [state, setState] = useState(''); // '' | 'sending' | 'sent' | 'failed'
+  const submit = async (event) => {
+    event.preventDefault();
+    const { message, email, botcheck } = event.target.elements;
+    setState('sending');
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ access_key: FEEDBACK_KEY, subject: 'Localboard feedback', message: message.value, email: email.value || undefined, botcheck: botcheck.checked }),
+      });
+      setState((await res.json()).success ? 'sent' : 'failed');
+    } catch {
+      setState('failed');
+    }
+  };
+  if (state === 'sent') return <p>Thank you, your feedback was sent.</p>;
+  return (
+    <form onSubmit={submit}>
+      <label>
+        What should be better?
+        <textarea name="message" rows={5} maxLength={4000} required />
+      </label>
+      <label>
+        Your email, only if you want a reply
+        <input name="email" type="email" />
+      </label>
+      <input name="botcheck" type="checkbox" tabIndex={-1} hidden />
+      {state === 'failed' && <p className="note">It could not be sent. Please try again, or use GitHub.</p>}
+      <p className="note">This is sent through the Web3Forms service. Your boards are not included.</p>
+      <div className="row end">
+        <button className="primary" disabled={state === 'sending'}>
+          {state === 'sending' ? 'Sending…' : 'Send'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function FeedbackPopup({ open, onClose }) {
+  return (
+    <Popup open={open} onClose={onClose} title="Send feedback">
+      {FEEDBACK_KEY &&
+        (boards.folder ? (
+          <p>
+            <a href="https://akash-sg.github.io/localboard/#feedback" target="_blank" rel="noreferrer">
+              Open the feedback form in your browser
+            </a>
+          </p>
+        ) : (
+          <FeedbackForm />
+        ))}
+      <p>
+        <a href={ISSUES} target="_blank" rel="noreferrer">
+          Report a bug or suggest a feature on GitHub
+        </a>
+      </p>
+      <div className="row end">
+        <button onClick={onClose}>Close</button>
+      </div>
+    </Popup>
+  );
+}
+
+export function HelpPopup({ open, onClose, onFeedback }) {
   return (
     <Popup open={open} onClose={onClose} title="Help">
       <h3>Draw</h3>
-      <p className="note">Pick a tool in the middle bar. Sticky note and Highlighter are at the top; the laser pointer is under More tools. Double-click a note to type in it. Press ? for keyboard shortcuts.</p>
+      <p className="note">Pick a tool in the middle bar; the pencil (P) draws freehand, and the slider at the bottom sets the thickness. Sticky note and Highlighter are at the top; the laser pointer is under More tools. Double-click a note to type in it. Press ? for keyboard shortcuts.</p>
       {!boards.guest && (
         <>
           <h3>Boards</h3>
-          <p className="note">New board adds one, the list switches between them, and Rename board is in the menu (☰). Open file brings in a saved .excalidraw file.</p>
+          <p className="note">New board adds one and the list switches between them. Rename, delete and Back up all boards are in the menu (☰). Open file brings in a saved board or a backup.</p>
           <h3>Saving</h3>
           <p className="note">
             Boards save by themselves. Turn Auto save off in the menu to save only when you press Save; you are asked before closing with unsaved changes. {boards.folder ? 'Boards are files in the Localboard folder in your home folder.' : 'Boards live in this browser. Use Menu → Save to... to keep a file copy.'}
@@ -140,17 +226,15 @@ export function HelpPopup({ open, onClose }) {
       {boards.share && (
         <>
           <h3>Share</h3>
-          <p className="note">Press Share, send the link or code, and Allow each person. Keep this tab open. To join, press Join and type the code.</p>
+          <p className="note">Press Share, send the link or code, and let each person in, to edit or only to view. In the Share window you can change that, remove someone, or make everyone follow your view. Keep this tab open. To join, press Join and type the code.</p>
         </>
       )}
       <h3>AI</h3>
       <p className="note">
         Menu → Ask an AI works with any AI chat by copy and paste. {boards.copyConnect ? 'Menu → Connect Claude or Codex lets them draw directly.' : 'The Windows app also lets Claude Code and Codex draw directly.'}
       </p>
-      <p className="note">
-        <a href="https://github.com/akash-sg/localboard/issues" target="_blank" rel="noreferrer">
-          Report a problem
-        </a>
+      <p>
+        <button onClick={onFeedback}>Send feedback</button>
       </p>
       <div className="row end">
         <button onClick={onClose}>Close</button>
@@ -169,6 +253,20 @@ export function SharePopup({ open, onClose, status }) {
         <CopyButton text={() => status.code}>Copy code</CopyButton>
       </div>
       <NameField />
+      {status.people?.map((p) => (
+        <div className="row" key={p.id}>
+          <strong className="grow">{p.name}</strong>
+          <select aria-label={`Access for ${p.name}`} value={p.canEdit ? 'edit' : 'view'} onChange={(e) => boards.setAccess(p.id, e.target.value === 'edit')}>
+            <option value="edit">Can edit</option>
+            <option value="view">View only</option>
+          </select>
+          <button onClick={() => boards.removePerson(p.id)}>Remove</button>
+        </div>
+      ))}
+      <label className="check">
+        <input type="checkbox" checked={!!status.presenting} onChange={(e) => boards.present(e.target.checked)} />
+        Everyone follows my view (presenting)
+      </label>
       <p className="note">
         {status.count ? `${status.count} joined.` : 'Nobody has joined yet.'} You approve each person. Keep this tab open while sharing.
       </p>
@@ -242,12 +340,13 @@ export function RequestPopup({ requests = [] }) {
         <div className="row" key={r.id}>
           <strong className="grow">{r.name}</strong>
           <button onClick={() => boards.answer(r.id, false)}>Decline</button>
-          <button className="primary" onClick={() => boards.answer(r.id, true)}>
-            Allow
+          <button onClick={() => boards.answer(r.id, 'view')}>View only</button>
+          <button className="primary" onClick={() => boards.answer(r.id, 'edit')}>
+            Allow editing
           </button>
         </div>
       ))}
-      <p className="note">They will be able to see and edit this board.</p>
+      <p className="note">They will see this board. You can change what they may do in the Share window.</p>
     </Popup>
   );
 }
