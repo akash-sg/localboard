@@ -20,7 +20,7 @@ async function web(fonts) {
   // Only the connection service is reachable; boards themselves travel device to device.
   const html = fs
     .readFileSync('src/index.html', 'utf8')
-    .replace("worker-src 'self' blob:", "worker-src 'self' blob:; connect-src 'self' data: blob: https://0.peerjs.com wss://0.peerjs.com")
+    .replace("worker-src 'self' blob:", "worker-src 'self' blob:; connect-src 'self' data: blob: https://0.peerjs.com wss://0.peerjs.com; img-src 'self' data: blob: https://akash-sg.goatcounter.com")
     .replace('<title>', '<link rel="manifest" href="manifest.webmanifest" />\n    <link rel="icon" href="icon.svg" />\n    <link rel="apple-touch-icon" href="icon-192.png" />\n    <title>');
   const tags = [
     '<meta name="description" content="Free, open-source collaborative whiteboard. Draw, add sticky notes and share a board by link or code. No account. Works on phone, tablet and PC, even offline. A Microsoft Whiteboard alternative." />',

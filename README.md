@@ -67,7 +67,8 @@ Only clients running on your computer can connect; ChatGPT and Claude in a web b
 
 ## Privacy
 
-- No accounts, analytics or ads, and no server that stores your boards.
+- No accounts or ads, and no server that stores your boards.
+- The public website counts visits with [GoatCounter](https://www.goatcounter.com) (no cookies). It is sent a fixed page name, never your boards, names or share codes. The Windows app is not counted.
 - Shared edits travel directly between devices (WebRTC). The public [PeerJS](https://peerjs.com) service introduces them, and relays encrypted traffic on networks that block direct connections.
 - The website is served by GitHub Pages.
 

@@ -264,6 +264,12 @@ addEventListener('beforeinstallprompt', (event) => {
   window.boards.installPrompt = event;
 });
 
+// Counts a visit to the public website (GoatCounter, no cookies). The path is fixed on purpose:
+// the page address can hold a share code. Copies of this app hosted elsewhere are not counted.
+if (location.hostname === 'akash-sg.github.io') {
+  new Image().src = `https://akash-sg.goatcounter.com/count?p=/localboard/&t=Localboard&rnd=${Math.random().toString(36).slice(2)}`;
+}
+
 // Keep the app on this device so it opens again without downloading (and offline).
 navigator.serviceWorker?.register('sw.js');
 // Ask the browser not to delete the boards when space runs low.
