@@ -30,6 +30,25 @@ export function lockOnShortcut(api) {
   return () => document.removeEventListener('keydown', press, true);
 }
 
+// Makes a place for our own tools inside Excalidraw's toolbar, before its "More tools" button. The
+// toolbar is redrawn now and then, so the place is put back whenever that happens.
+export function toolbarSlot(set) {
+  const slot = document.createElement('div');
+  slot.className = 'lb-tools';
+  const place = () => {
+    const bar = document.querySelector('.excalidraw .App-toolbar-container .App-toolbar > .Stack_horizontal');
+    if (bar && slot.parentElement !== bar) bar.insertBefore(slot, [...bar.querySelectorAll(':scope > .App-toolbar__divider')].pop() ?? null);
+    set(bar ? slot : null);
+  };
+  const observer = new MutationObserver(place);
+  observer.observe(document.querySelector('main'), { childList: true, subtree: true });
+  place();
+  return () => {
+    observer.disconnect();
+    slot.remove();
+  };
+}
+
 // Excalidraw keeps the pencil and eraser on by themselves; make them one use too.
 export const oneStroke = (api) =>
   api.onPointerUp((tool) => {

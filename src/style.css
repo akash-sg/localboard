@@ -31,7 +31,7 @@ main { flex: 1; min-height: 0; }
 header { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 12px; border-bottom: 1px solid var(--line); overflow-x: auto; }
 .brand { display: flex; align-items: center; gap: 8px; margin-right: 8px; font-weight: 650; font-size: 15px; white-space: nowrap; }
 .brand img { width: 28px; height: 28px; }
-.group, #tools { display: flex; align-items: center; gap: 4px; }
+.group { display: flex; align-items: center; gap: 4px; }
 .spacer { flex: 1; }
 .divider { width: 1px; height: 24px; margin: 0 4px; background: var(--line); flex: none; }
 
@@ -146,4 +146,13 @@ dialog button.danger:hover { background: #a61e1e; }
 .excalidraw .App-toolbar .ToolIcon input:checked + .ToolIcon__icon, .excalidraw .App-toolbar .ToolIcon input:checked + .ToolIcon__icon svg { --icon-fill-color: var(--color-surface-lowest); color: var(--color-surface-lowest); }
 /* Where the dock reaches under the side panel, the panel stops above it. */
 @media (max-width: 1000px) { .excalidraw:not(.excalidraw--mobile) .App-menu__left { max-height: calc(100vh - 270px) !important; } }
+.lb-tools { display: contents; }
+.excalidraw .App-toolbar .bar-button.tool { width: 2.25rem; height: 2.25rem; min-width: 0; padding: 0; border-radius: 50%; }
+.excalidraw .App-toolbar .bar-button.tool span { display: none; }
+.excalidraw .App-toolbar .bar-button.tool[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+/* while highlighting, show only the highlighter as picked, not the pencil it draws with */
+:root[data-highlighting] .excalidraw .App-toolbar .ToolIcon input[data-testid='toolbar-freedraw']:checked + .ToolIcon__icon { background: transparent; outline: 0; --icon-fill-color: var(--color-on-surface); color: var(--color-on-surface); }
+:root[data-highlighting] .excalidraw .App-toolbar input[data-testid='toolbar-freedraw']:checked + .ToolIcon__icon svg { --icon-fill-color: var(--color-on-surface); color: var(--color-on-surface); }
+/* phones: a second row rather than a toolbar wider than the screen */
+.excalidraw .App-toolbar--mobile > .Stack_horizontal { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 40px); }
 :root[data-theme='dark'] .brand img { filter: invert(1); }

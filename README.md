@@ -24,7 +24,7 @@ Draw, plan and brainstorm together. No account, no sign-up, and your boards stay
 
 ### Draw
 
-Open [the site](https://akash-sg.github.io/localboard/) and start. Pick a tool in the middle bar, or use **Sticky note** and **Highlighter** at the top. **New board** makes another board; the list beside it switches between them, and **Menu → Rename board** renames one. **Help** explains the rest.
+Open [the site](https://akash-sg.github.io/localboard/) and start. Pick a tool in the toolbar, including **Sticky note** and **Highlighter**. **New board** makes another board; the list beside it switches between them, and **Menu → Rename board** renames one. **Help** explains the rest.
 
 ### Ask an AI
 

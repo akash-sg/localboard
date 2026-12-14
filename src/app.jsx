@@ -7,7 +7,7 @@ import './style.css';
 import { Button } from './icons.jsx';
 import { beats } from './merge';
 import { NOTE_COLORS, StylePanel } from './style-panel.jsx';
-import { LOCKABLE, lockOnSecondClick, lockOnShortcut, oneStroke } from './tools';
+import { LOCKABLE, lockOnSecondClick, lockOnShortcut, oneStroke, toolbarSlot } from './tools';
 import { parseReply, question } from './ai';
 import { AskAiPopup, BoardNamePopup, ConfirmPopup, FeedbackPopup, GetAppPopup, HelpPopup, JoinPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
 
@@ -132,6 +132,9 @@ function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onB
   };
   // The pen as it was before highlighting; set while the highlighter is on.
   const [before, setBefore] = useState(null);
+  const [slot, setSlot] = useState(null);
+  useEffect(() => toolbarSlot(setSlot), []);
+  useEffect(() => void document.documentElement.toggleAttribute('data-highlighting', !!before), [before]);
   const highlight = () => {
     api.current.setActiveTool({ type: 'freedraw', locked: false });
     const state = api.current.getAppState();
@@ -183,15 +186,15 @@ function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onB
   }, [name, flush, pull]);
 
   if (!initial) return null;
-  const tools = document.getElementById('tools');
   return (
     <>
-    {!viewOnly && createPortal(
+    {!viewOnly && slot && createPortal(
       <>
-        <Button icon="sticky" label="Sticky note" onClick={() => addSticky(api.current)} />
+        <Button icon="sticky" label="Sticky note" className="tool" onClick={() => addSticky(api.current)} />
         <Button
           icon="highlighter"
           label="Highlighter"
+          className="tool"
           aria-pressed={!!before}
           data-locked={(!!before && locked) || undefined}
           onClick={() => {
@@ -200,7 +203,7 @@ function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onB
           }}
         />
       </>,
-      tools,
+      slot,
     )}
     <Excalidraw
       onPointerUpdate={({ pointer, button }) => boards.sendCursor?.(name, pointer, button)}
@@ -413,7 +416,6 @@ function App() {
         {!boards.guest && !autoSave && (
           <Button icon="save" label={dirty ? 'Save' : 'Saved'} className="soft" disabled={!dirty} onClick={() => boards.saveNow()} />
         )}
-        <span id="tools" />
         <Button icon="help" label="Help" className="wide-only" onClick={() => setPopup('help')} />
         {(boards.share || boards.guest) && <Button icon="download" label="Get app" onClick={() => setPopup('get')} />}
         {boards.share && (
