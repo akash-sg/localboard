@@ -1,4 +1,5 @@
 // One click on a tool is one use; clicking it again (or double-clicking) keeps it on until another is picked.
+// A tool picked by its keyboard shortcut is kept on straight away.
 export const LOCKABLE = ['rectangle', 'diamond', 'ellipse', 'arrow', 'line', 'freedraw', 'text', 'eraser'];
 
 export function lockOnSecondClick(api) {
@@ -14,6 +15,19 @@ export function lockOnSecondClick(api) {
   };
   document.addEventListener('click', click, true);
   return () => document.removeEventListener('click', click, true);
+}
+
+const KEYS = { r: 'rectangle', 2: 'rectangle', d: 'diamond', 3: 'diamond', o: 'ellipse', 4: 'ellipse', a: 'arrow', 5: 'arrow', l: 'line', 6: 'line', p: 'freedraw', x: 'freedraw', 7: 'freedraw', t: 'text', 8: 'text', e: 'eraser', 0: 'eraser' };
+
+export function lockOnShortcut(api) {
+  const press = (e) => {
+    const type = KEYS[e.key.toLowerCase()];
+    if (!type || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.target.closest?.('input, textarea, select, dialog, [contenteditable]:not([contenteditable="false"])')) return;
+    // after Excalidraw has switched; if the key did not reach it, the tool differs and nothing happens
+    setTimeout(() => api.current.getAppState().activeTool.type === type && api.current.setActiveTool({ type, locked: true }));
+  };
+  document.addEventListener('keydown', press, true);
+  return () => document.removeEventListener('keydown', press, true);
 }
 
 // Excalidraw keeps the pencil and eraser on by themselves; make them one use too.

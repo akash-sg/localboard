@@ -6,6 +6,13 @@ export const NOTE_COLORS = { Yellow: '#ffec99', Orange: '#ffd8a8', Pink: '#ffc9c
 const STROKE_COLORS = ['#1e1e1e', '#868e96', '#e03131', '#e8590c', '#f08c00', '#2f9e44', '#099268', '#1971c2', '#4263eb', '#9c36b5', '#c2255c'];
 const FILL_COLORS = ['transparent', '#e9ecef', '#ffc9c9', '#ffd8a8', '#ffec99', '#b2f2bb', '#96f2d7', '#a5d8ff', '#bac8ff', '#eebefa', '#fcc2d7'];
 
+// The fill's see-through level lives in the colour itself (#rrggbbaa), so the outline stays solid.
+const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
+const solid = (color) => (HEX.test(color) ? color.slice(0, 7) : color);
+const opacityOf = (color) => (HEX.test(color) && color.length === 9 ? Math.round(parseInt(color.slice(7), 16) / 2.55) : 100);
+const withOpacity = (color, percent) =>
+  HEX.test(color) && percent < 100 ? solid(color) + Math.round(percent * 2.55).toString(16).padStart(2, '0') : solid(color);
+
 function Colors({ label, colors, value, onPick, custom }) {
   return (
     <fieldset>
@@ -47,7 +54,16 @@ export function StylePanel({ value, onStroke, onFill, onWidth, onNote }) {
       ) : (
         <>
           {panel.stroke && <Colors label="Stroke" colors={STROKE_COLORS} value={value.stroke} onPick={onStroke} custom />}
-          {panel.fill && <Colors label="Background" colors={FILL_COLORS} value={value.fill} onPick={onFill} custom />}
+          {panel.fill && <Colors label="Fill colour" colors={FILL_COLORS} value={solid(value.fill)} onPick={(color) => onFill(withOpacity(color, opacityOf(value.fill)))} custom />}
+          {panel.fill && HEX.test(value.fill) && (
+            <fieldset>
+              <legend>Fill opacity</legend>
+              <label className="thickness">
+                <input type="range" min="10" max="100" step="5" aria-label="Fill opacity" value={opacityOf(value.fill)} onChange={(e) => onFill(withOpacity(value.fill, Number(e.target.value)))} />
+                <span>{opacityOf(value.fill)}%</span>
+              </label>
+            </fieldset>
+          )}
           {panel.width && (
             <fieldset>
               <legend>Thickness</legend>

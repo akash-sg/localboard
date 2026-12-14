@@ -7,7 +7,7 @@ import './style.css';
 import { Button } from './icons.jsx';
 import { beats } from './merge';
 import { NOTE_COLORS, StylePanel } from './style-panel.jsx';
-import { LOCKABLE, lockOnSecondClick, oneStroke } from './tools';
+import { LOCKABLE, lockOnSecondClick, lockOnShortcut, oneStroke } from './tools';
 import { parseReply, question } from './ai';
 import { AskAiPopup, BoardNamePopup, ConfirmPopup, FeedbackPopup, GetAppPopup, HelpPopup, JoinPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
 
@@ -98,6 +98,7 @@ function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onB
     setLocked(on);
   };
   useEffect(() => lockOnSecondClick(api), []);
+  useEffect(() => lockOnShortcut(api), []);
 
   // While following, show what the presenter shows, whatever the size of this screen.
   const view = useRef(null);
