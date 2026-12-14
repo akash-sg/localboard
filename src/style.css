@@ -1,18 +1,18 @@
 :root {
   --bg: #fff;
   --surface: #f4f4f8;
-  --hover: #ebeafc;
+  --hover: #e0f2ef;
   --text: #1b1b1f;
   --muted: #6b6b76;
   --line: #e4e4ec;
-  --accent: #6965db;
-  --accent-strong: #5753c6;
+  --accent: #0b7d73;
+  --accent-strong: #09655d;
   color-scheme: light;
 }
 :root[data-theme='dark'] {
   --bg: #121216;
   --surface: #23232b;
-  --hover: #31304a;
+  --hover: #17393a;
   --text: #ececf1;
   --muted: #a0a0ad;
   --line: #2e2e38;
@@ -92,12 +92,6 @@ dialog a.download { color: #fff; }
 /* Very narrow phones: a second row rather than a sideways scroll. */
 @media (max-width: 480px) { header { flex-wrap: wrap; row-gap: 4px; padding-block: 6px; } }
 main { position: relative; }
-.stylebar { position: absolute; left: 50%; bottom: 16px; z-index: 5; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: 0 4px 16px #0002; white-space: nowrap; }
-.stylebar label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.stylebar input { width: 140px; accent-color: var(--accent); }
-.stylebar label span { min-width: 24px; }
-.stylebar .swatch { width: 24px; height: 24px; padding: 0; border: 2px solid #0002; border-radius: 6px; cursor: pointer; }
-.stylebar .swatch[aria-pressed='true'] { border-color: var(--accent); }
 .update { position: absolute; left: 50%; top: 72px; z-index: 6; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 12px; background: var(--accent); color: #fff; white-space: nowrap; box-shadow: 0 8px 24px #0003; }
 .update button { padding: 6px 12px; border: 0; border-radius: 8px; background: #fff; color: #333; font: inherit; cursor: pointer; }
 .bar-button.keep-text { padding: 0 12px; }
@@ -105,5 +99,46 @@ dialog select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 
 dialog label.check { flex-direction: row; align-items: center; color: var(--text); }
 dialog button.danger { background: #c92a2a; border-color: #c92a2a; color: #fff; font-weight: 600; }
 dialog button.danger:hover { background: #a61e1e; }
-@media (max-width: 720px) { .stylebar { bottom: 80px; } .stylebar input { width: 90px; } .stylebar label { font-size: 0; } .stylebar label span { font-size: 13px; } }
 @media (max-width: 1220px) { .bar-button.keep-text span { display: inline; } }
+
+/* Our own look on top of Excalidraw: teal, round tools, a dock at the bottom, no lock button. */
+:root .excalidraw {
+  --color-primary: #0b7d73; --color-primary-darker: #09655d; --color-primary-darkest: #074f49; --color-primary-light: #cfeee9;
+  --color-primary-light-darker: #b7e4dd; --color-primary-hover: #09655d; --color-surface-primary-container: #cfeee9;
+  --color-on-primary-container: #05403b; --color-selection: #0b7d73; --color-brand-hover: #09655d; --color-brand-active: #074f49; --color-slider-track: #cfeee9; --color-slider-thumb: #0b7d73;
+}
+:root .excalidraw.theme--dark {
+  --color-primary: #5ecfc2; --color-primary-darker: #7ad9ce; --color-primary-darkest: #9be4db; --color-primary-light: #17393a;
+  --color-primary-light-darker: #1f4a4b; --color-primary-hover: #7ad9ce; --color-surface-primary-container: #17393a;
+  --color-on-primary-container: #c3f1ea; --color-selection: #5ecfc2; --color-brand-hover: #7ad9ce; --color-brand-active: #9be4db; --color-slider-track: #1f4a4b; --color-slider-thumb: #5ecfc2;
+}
+.excalidraw .ToolIcon__lock, .excalidraw .ToolIcon__lock + .App-toolbar__divider, .excalidraw .App-toolbar .ToolIcon__keybinding { display: none; }
+.excalidraw .App-toolbar.Island:not(.App-toolbar--mobile) { border-radius: 999px; padding: 6px 10px; }
+.excalidraw .App-toolbar .ToolIcon__icon { border-radius: 50%; }
+.excalidraw .App-toolbar .ToolIcon input:checked + .ToolIcon__icon { background: var(--color-primary); color: var(--color-surface-lowest); }
+:root[data-locked] .excalidraw .App-toolbar .ToolIcon input:checked + .ToolIcon__icon { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+.bar-button[data-locked] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.excalidraw:not(.excalidraw--mobile) .shapes-section { position: fixed; left: 50%; bottom: 16px; z-index: 4; transform: translateX(-50%); }
+.excalidraw:not(.excalidraw--mobile) .HintViewer { top: auto; bottom: calc(100% + 8px); }
+.excalidraw:not(.excalidraw--mobile) .App-toolbar__extra-tools-dropdown { top: auto; bottom: 100%; margin-bottom: 12px; }
+@media (max-width: 1150px) { .excalidraw:not(.excalidraw--mobile) .shapes-section { bottom: 68px; } }
+
+/* Colour and thickness controls in the side panel replace Excalidraw's own. */
+.excalidraw .panelColumn > div:has(> div > .color-picker-container), .excalidraw .panelColumn > fieldset:has([data-testid^="strokeWidth"]) { display: none; }
+.excalidraw .lb-style { order: -1; display: flex; flex-direction: column; gap: 10px; }
+.lb-style fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.lb-style legend { margin-bottom: 4px; padding: 0; font-size: 12px; }
+.lb-style .swatches { display: grid; grid-template-columns: repeat(6, 22px); gap: 6px; }
+.lb-style .swatch { width: 22px; height: 22px; padding: 0; border: 1px solid #0003; border-radius: 50%; background: var(--color); filter: var(--theme-filter); cursor: pointer; }
+.lb-style .swatch[style*="transparent"] { background: linear-gradient(45deg, #fff 45%, #e03131 45% 55%, #fff 55%); }
+.lb-style .swatch[aria-pressed="true"] { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.lb-style .swatch.custom { overflow: hidden; background: conic-gradient(#e03131, #ffd43b, #2f9e44, #1971c2, #9c36b5, #e03131); filter: none; }
+.lb-style .swatch.custom::-webkit-color-swatch-wrapper { opacity: 0; }
+.lb-style .thickness { display: flex; align-items: center; gap: 8px; }
+.lb-style .thickness input { flex: 1; width: 100%; min-width: 0; accent-color: var(--color-primary); }
+.lb-style .thickness span { min-width: 24px; font-size: 12px; }
+.excalidraw:not(.excalidraw--mobile) .layer-ui__wrapper__top-right { grid-column: 3; justify-self: end; }
+.excalidraw .App-toolbar .ToolIcon.fillable input:checked + .ToolIcon__icon svg { fill: transparent; }
+.excalidraw .App-toolbar .ToolIcon input:checked + .ToolIcon__icon, .excalidraw .App-toolbar .ToolIcon input:checked + .ToolIcon__icon svg { --icon-fill-color: var(--color-surface-lowest); color: var(--color-surface-lowest); }
+/* Where the dock reaches under the side panel, the panel stops above it. */
+@media (max-width: 1000px) { .excalidraw:not(.excalidraw--mobile) .App-menu__left { max-height: calc(100vh - 270px) !important; } }

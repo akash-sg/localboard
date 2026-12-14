@@ -14,7 +14,7 @@ Draw, plan and brainstorm together. No account, no sign-up, and your boards stay
 - Works offline and installs as a web app
 - Dark mode
 - Rename and delete boards, back them all up; auto save on or off, with a prompt before closing unsaved work
-- Line thickness slider and sticky note colours
+- Colours and a thickness slider in the side panel; click a tool once to use it once, twice to keep it on
 - Share to edit or view only, remove people, or make everyone follow your view
 - Use any AI chat by copy and paste, and a built-in Help guide
 - Save and open `.excalidraw` files; export PNG or SVG

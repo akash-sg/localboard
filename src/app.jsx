@@ -6,6 +6,8 @@ import '@excalidraw/excalidraw/index.css';
 import './style.css';
 import { Button } from './icons.jsx';
 import { beats } from './merge';
+import { NOTE_COLORS, StylePanel } from './style-panel.jsx';
+import { LOCKABLE, lockOnSecondClick, oneStroke } from './tools';
 import { parseReply, question } from './ai';
 import { AskAiPopup, BoardNamePopup, ConfirmPopup, FeedbackPopup, GetAppPopup, HelpPopup, JoinPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
 
@@ -18,7 +20,6 @@ function hydrate(elements) {
   return restoreElements([...elements.filter((el) => el.version), ...drawn], null);
 }
 
-const NOTE_COLORS = { Yellow: '#ffec99', Green: '#b2f2bb', Pink: '#ffc9c9', Blue: '#a5d8ff', Purple: '#d0bfff' };
 const SHAPES = ['rectangle', 'ellipse', 'diamond', 'line', 'arrow', 'freedraw'];
 
 // A changed copy that Excalidraw and the other devices recognise as newer.
@@ -41,7 +42,7 @@ function addSticky(api) {
       strokeColor: 'transparent',
       fillStyle: 'solid',
       roughness: 0,
-      label: { text: 'Note', strokeColor: '#1e1e1e' },
+      label: { text: 'Note', strokeColor: '#1e1e1e', fontFamily: 6 },
     },
   ]);
   api.updateScene({
@@ -56,8 +57,8 @@ const PEN = ['currentItemStrokeColor', 'currentItemStrokeWidth', 'currentItemOpa
 
 function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onBackup }) {
   const [asking, setAsking] = useState(false);
-  // The small bar at the bottom: line thickness and note colour.
-  const [bar, setBar] = useState({});
+  // What the side panel shows as current: colours, thickness, note colour.
+  const [style, setStyle] = useState({});
   const restyle = (matches, changes, appState) => {
     const all = api.current.getSceneElementsIncludingDeleted();
     const selected = api.current.getAppState().selectedElementIds;
@@ -69,20 +70,34 @@ function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onB
   };
   const isNote = (el) => !!el.customData?.sticky;
   const setThickness = (width) => restyle((el) => SHAPES.includes(el.type) && !isNote(el), { strokeWidth: width }, { currentItemStrokeWidth: width });
+  const setStroke = (color) => restyle((el) => !isNote(el), { strokeColor: color }, { currentItemStrokeColor: color });
+  const setFill = (color) => restyle((el) => el.type !== 'text' && !isNote(el), { backgroundColor: color }, { currentItemBackgroundColor: color });
   const setNoteColor = (color) => {
     localStorage.sticky = color;
     restyle(isNote, { backgroundColor: color });
   };
-  const updateBar = (elements, state) => {
+  const updateStyle = (elements, state) => {
     const selected = elements.filter((el) => state.selectedElementIds[el.id] && !el.isDeleted);
-    const lines = selected.filter((el) => SHAPES.includes(el.type) && !isNote(el));
-    const notes = selected.filter(isNote);
+    const plain = selected.filter((el) => !isNote(el));
     const next = {
-      width: lines.length || SHAPES.includes(state.activeTool.type) ? (lines[0]?.strokeWidth ?? state.currentItemStrokeWidth) : null,
-      note: notes[0]?.backgroundColor ?? null,
+      stroke: plain[0]?.strokeColor ?? state.currentItemStrokeColor,
+      fill: plain[0]?.backgroundColor ?? state.currentItemBackgroundColor,
+      width: plain.find((el) => SHAPES.includes(el.type))?.strokeWidth ?? state.currentItemStrokeWidth,
+      note: selected.find(isNote)?.backgroundColor ?? null,
     };
-    setBar((old) => (old.width === next.width && old.note === next.note ? old : next));
+    setStyle((old) => (Object.keys(next).every((key) => old[key] === next[key]) ? old : next));
   };
+
+  // A lock belongs to the tool it was put on: picking another one (by key, say) starts unlocked.
+  const tool = useRef('selection');
+  const [locked, setLocked] = useState(false);
+  const updateLock = ({ activeTool }) => {
+    tool.current = activeTool.type;
+    const on = activeTool.locked && LOCKABLE.includes(activeTool.type);
+    document.documentElement.toggleAttribute('data-locked', on);
+    setLocked(on);
+  };
+  useEffect(() => lockOnSecondClick(api), []);
 
   // While following, show what the presenter shows, whatever the size of this screen.
   const view = useRef(null);
@@ -117,10 +132,10 @@ function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onB
   // The pen as it was before highlighting; set while the highlighter is on.
   const [before, setBefore] = useState(null);
   const highlight = () => {
+    api.current.setActiveTool({ type: 'freedraw', locked: false });
     const state = api.current.getAppState();
     setBefore(Object.fromEntries(PEN.map((key) => [key, state[key]])));
     api.current.updateScene({ appState: { currentItemStrokeColor: '#ffd43b', currentItemStrokeWidth: 4, currentItemOpacity: 40 } });
-    api.current.setActiveTool({ type: 'freedraw' });
   };
   const [initial, setInitial] = useState(null);
   const api = useRef(null);
@@ -177,15 +192,23 @@ function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onB
           icon="highlighter"
           label="Highlighter"
           aria-pressed={!!before}
-          onClick={() => (before ? api.current.setActiveTool({ type: 'selection' }) : highlight())}
+          data-locked={(!!before && locked) || undefined}
+          onClick={() => {
+            if (!before) return highlight();
+            api.current.setActiveTool(locked ? { type: 'selection', locked: false } : { type: 'freedraw', locked: true });
+          }}
         />
       </>,
       tools,
     )}
     <Excalidraw
       onPointerUpdate={({ pointer, button }) => boards.sendCursor?.(name, pointer, button)}
-      excalidrawAPI={(value) => (api.current = value)}
-      initialData={initial}
+      excalidrawAPI={(value) => {
+        api.current = value;
+        oneStroke(value);
+      }}
+      // clean lines and a plain font to start with; both can be changed in the side panel
+      initialData={{ ...initial, appState: { currentItemRoughness: 0, currentItemFontFamily: 6 } }}
       viewModeEnabled={viewOnly}
       UIOptions={{ canvasActions: { loadScene: false } }}
       onChange={(elements, state, files) => {
@@ -199,7 +222,11 @@ function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onB
           setBefore(null);
           api.current.updateScene({ appState: before });
         }
-        updateBar(elements, state);
+        updateStyle(elements, state);
+        // Excalidraw carries a lock over to the next tool; we do not.
+        const switched = tool.current !== state.activeTool.type;
+        if (switched && state.activeTool.locked) api.current.setActiveTool({ type: state.activeTool.type, locked: false });
+        updateLock(state);
         sendView(state);
         // onChange also fires for pointer moves; save only when something on the board changed.
         const all = api.current?.getSceneElementsIncludingDeleted() ?? elements;
@@ -232,21 +259,7 @@ function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onB
         )}
       </MainMenu>
     </Excalidraw>
-    {!viewOnly && (bar.width != null || bar.note) && (
-      <div className="stylebar" onMouseDown={(e) => e.target.tagName === 'BUTTON' && e.preventDefault()}>
-        {bar.width != null && (
-          <label>
-            Thickness
-            <input type="range" min="0.5" max="12" step="0.5" value={bar.width} onChange={(e) => setThickness(Number(e.target.value))} />
-            <span>{bar.width}</span>
-          </label>
-        )}
-        {bar.note &&
-          Object.entries(NOTE_COLORS).map(([label, color]) => (
-            <button key={color} type="button" className="swatch" style={{ background: color }} aria-label={`${label} note`} title={label} aria-pressed={bar.note === color} onClick={() => setNoteColor(color)} />
-          ))}
-      </div>
-    )}
+    {!viewOnly && <StylePanel value={style} onStroke={setStroke} onFill={setFill} onWidth={setThickness} onNote={setNoteColor} />}
     <AskAiPopup open={asking} onClose={() => setAsking(false)} question={() => question(api.current.getSceneElements())} onReply={addFromAi} />
     </>
   );

@@ -212,7 +212,7 @@ export function HelpPopup({ open, onClose, onFeedback }) {
   return (
     <Popup open={open} onClose={onClose} title="Help">
       <h3>Draw</h3>
-      <p className="note">Pick a tool in the middle bar; the pencil (P) draws freehand, and the slider at the bottom sets the thickness. Sticky note and Highlighter are at the top; the laser pointer is under More tools. Double-click a note to type in it. Press ? for keyboard shortcuts.</p>
+      <p className="note">Pick a tool in the bottom bar: one click uses it once, a second click keeps it on. The pencil (P) draws freehand. Colours and thickness are in the panel on the left. Sticky note and Highlighter are at the top; the laser pointer is under More tools. Double-click a note to type in it. Press ? for keyboard shortcuts.</p>
       {!boards.guest && (
         <>
           <h3>Boards</h3>
