@@ -1,18 +1,22 @@
 :root {
   --bg: #fff;
   --surface: #f4f4f8;
-  --hover: #e0f2ef;
+  --hover: #ececf0;
   --text: #1b1b1f;
   --muted: #6b6b76;
   --line: #e4e4ec;
-  --accent: #0b7d73;
-  --accent-strong: #09655d;
+  --accent: #111114;
+  --on-accent: #fff;
+  --accent-strong: #000;
   color-scheme: light;
 }
 :root[data-theme='dark'] {
   --bg: #121216;
   --surface: #23232b;
-  --hover: #17393a;
+  --hover: #33333c;
+  --accent: #f4f4f6;
+  --accent-strong: #fff;
+  --on-accent: #111114;
   --text: #ececf1;
   --muted: #a0a0ad;
   --line: #2e2e38;
@@ -42,10 +46,10 @@ header select {
   transition: background-color 0.12s;
 }
 .bar-button:hover { background: var(--surface); }
-.bar-button[aria-pressed='true'] { background: #ffe066; color: #1b1b1f; }
+.bar-button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
 .bar-button.soft { background: var(--surface); }
 .bar-button.soft:hover { background: var(--hover); }
-.bar-button.primary { background: var(--accent); color: #fff; font-weight: 600; padding: 0 16px; }
+.bar-button.primary { background: var(--accent); color: var(--on-accent); font-weight: 600; padding: 0 16px; }
 .bar-button.primary:hover { background: var(--accent-strong); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [role='status']:not(:empty) { padding: 4px 10px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 13px; }
@@ -57,7 +61,7 @@ dialog label { display: flex; flex-direction: column; gap: 6px; margin: 14px 0; 
 dialog input { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: 16px system-ui, sans-serif; }
 dialog button { padding: 9px 16px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
 dialog button:hover { background: var(--surface); }
-dialog button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+dialog button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 dialog button.primary:hover { background: var(--accent-strong); }
 dialog .row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
 dialog .row.end { justify-content: flex-end; margin-top: 18px; }
@@ -80,20 +84,20 @@ dialog .note { color: var(--muted); font-size: 13px; }
   header select { max-width: 92px; padding: 0 24px 0 8px; background-position: right 8px center; }
 }
 dialog h3 { margin: 18px 0 4px; font-size: 14px; }
-dialog a.download { display: block; padding: 10px 16px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; text-align: center; text-decoration: none; }
+dialog a.download { display: block; padding: 10px 16px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-align: center; text-decoration: none; }
 dialog a.download:hover { background: var(--accent-strong); }
 @media (max-width: 480px) { header .bar-button { min-width: 34px; } header select { max-width: 72px; } }
 @media (max-width: 340px) { header .bar-button { min-width: 30px; } header .bar-button.primary { padding: 0 6px; } header select { max-width: 52px; } }
 .bar-button:disabled { opacity: 0.55; cursor: default; }
 dialog textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: 13px ui-monospace, Consolas, monospace; resize: vertical; }
 dialog a { color: var(--accent); }
-dialog a.download { color: #fff; }
+dialog a.download { color: var(--on-accent); }
 @media (max-width: 480px) { header .bar-button.wide-only { display: none; } }
 /* Very narrow phones: a second row rather than a sideways scroll. */
 @media (max-width: 480px) { header { flex-wrap: wrap; row-gap: 4px; padding-block: 6px; } }
 main { position: relative; }
-.update { position: absolute; left: 50%; top: 72px; z-index: 6; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 12px; background: var(--accent); color: #fff; white-space: nowrap; box-shadow: 0 8px 24px #0003; }
-.update button { padding: 6px 12px; border: 0; border-radius: 8px; background: #fff; color: #333; font: inherit; cursor: pointer; }
+.update { position: absolute; left: 50%; top: 72px; z-index: 6; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 12px; background: var(--accent); color: var(--on-accent); white-space: nowrap; box-shadow: 0 8px 24px #0003; }
+.update button { padding: 6px 12px; border: 0; border-radius: 8px; background: var(--on-accent); color: var(--accent); font: inherit; cursor: pointer; }
 .bar-button.keep-text { padding: 0 12px; }
 dialog select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
 dialog label.check { flex-direction: row; align-items: center; color: var(--text); }
@@ -101,16 +105,16 @@ dialog button.danger { background: #c92a2a; border-color: #c92a2a; color: #fff; 
 dialog button.danger:hover { background: #a61e1e; }
 @media (max-width: 1220px) { .bar-button.keep-text span { display: inline; } }
 
-/* Our own look on top of Excalidraw: teal, round tools, a dock at the bottom, no lock button. */
+/* Our own look on top of Excalidraw: black and white, round tools, a dock at the bottom, no lock button. */
 :root .excalidraw {
-  --color-primary: #0b7d73; --color-primary-darker: #09655d; --color-primary-darkest: #074f49; --color-primary-light: #cfeee9;
-  --color-primary-light-darker: #b7e4dd; --color-primary-hover: #09655d; --color-surface-primary-container: #cfeee9;
-  --color-on-primary-container: #05403b; --color-selection: #0b7d73; --color-brand-hover: #09655d; --color-brand-active: #074f49; --color-slider-track: #cfeee9; --color-slider-thumb: #0b7d73;
+  --color-primary: #111114; --color-primary-darker: #000; --color-primary-darkest: #000; --color-primary-light: #e4e4e9;
+  --color-primary-light-darker: #d4d4db; --color-primary-hover: #000; --color-surface-primary-container: #e4e4e9;
+  --color-on-primary-container: #111114; --color-selection: #6b6b76; --color-brand-hover: #333; --color-brand-active: #000; --color-slider-track: #d4d4db; --color-slider-thumb: #111114;
 }
 :root .excalidraw.theme--dark {
-  --color-primary: #5ecfc2; --color-primary-darker: #7ad9ce; --color-primary-darkest: #9be4db; --color-primary-light: #17393a;
-  --color-primary-light-darker: #1f4a4b; --color-primary-hover: #7ad9ce; --color-surface-primary-container: #17393a;
-  --color-on-primary-container: #c3f1ea; --color-selection: #5ecfc2; --color-brand-hover: #7ad9ce; --color-brand-active: #9be4db; --color-slider-track: #1f4a4b; --color-slider-thumb: #5ecfc2;
+  --color-primary: #ececf1; --color-primary-darker: #fff; --color-primary-darkest: #fff; --color-primary-light: #33333c;
+  --color-primary-light-darker: #41414c; --color-primary-hover: #fff; --color-surface-primary-container: #33333c;
+  --color-on-primary-container: #ececf1; --color-selection: #b8b8c2; --color-brand-hover: #fff; --color-brand-active: #fff; --color-slider-track: #41414c; --color-slider-thumb: #ececf1;
 }
 .excalidraw .ToolIcon__lock, .excalidraw .ToolIcon__lock + .App-toolbar__divider, .excalidraw .App-toolbar .ToolIcon__keybinding { display: none; }
 .excalidraw .App-toolbar.Island:not(.App-toolbar--mobile) { border-radius: 999px; padding: 6px 10px; }
@@ -142,3 +146,4 @@ dialog button.danger:hover { background: #a61e1e; }
 .excalidraw .App-toolbar .ToolIcon input:checked + .ToolIcon__icon, .excalidraw .App-toolbar .ToolIcon input:checked + .ToolIcon__icon svg { --icon-fill-color: var(--color-surface-lowest); color: var(--color-surface-lowest); }
 /* Where the dock reaches under the side panel, the panel stops above it. */
 @media (max-width: 1000px) { .excalidraw:not(.excalidraw--mobile) .App-menu__left { max-height: calc(100vh - 270px) !important; } }
+:root[data-theme='dark'] .brand img { filter: invert(1); }

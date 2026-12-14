@@ -1,7 +1,7 @@
 {
   "name": "localboard",
   "productName": "Localboard",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "A local-only whiteboard that Claude and Codex can draw on",
   "author": "akash-sg",
   "license": "MIT",
