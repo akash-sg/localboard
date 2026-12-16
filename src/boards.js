@@ -29,20 +29,24 @@ function read(name) {
 }
 
 // ponytail: read-merge-write without a file lock; add one if two AI sessions write the same board.
-function save(name, { elements, files = {} }) {
+function write(name, elements, files) {
   fs.mkdirSync(DIR, { recursive: true });
-  const old = read(name);
-  const next = {
-    type: 'excalidraw',
-    version: 2,
-    source: 'localboard',
-    elements: merge(old.elements, elements),
-    files: { ...old.files, ...files },
-  };
+  const next = { type: 'excalidraw', version: 2, source: 'localboard', elements, files };
   const tmp = `${file(name)}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(next));
   fs.renameSync(tmp, file(name)); // atomic: a crash never leaves half a board
   return next;
+}
+
+function save(name, { elements, files = {} }) {
+  const old = read(name);
+  return write(name, merge(old.elements, elements), { ...old.files, ...files });
+}
+
+// Changes elements in place, for edits that the newer-version rule of `save` cannot express.
+function edit(name, change) {
+  const old = read(name);
+  write(name, change(old.elements), old.files);
 }
 
 function rename(from, to) {
@@ -51,4 +55,4 @@ function rename(from, to) {
   if (fs.existsSync(file(from))) fs.renameSync(file(from), file(to));
 }
 
-module.exports = { DIR, file, list, read, save, rename, merge };
+module.exports = { DIR, file, list, read, save, edit, rename, merge };

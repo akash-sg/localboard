@@ -109,12 +109,12 @@ dialog button.danger:hover { background: #a61e1e; }
 :root .excalidraw {
   --color-primary: #111114; --color-primary-darker: #000; --color-primary-darkest: #000; --color-primary-light: #e4e4e9;
   --color-primary-light-darker: #d4d4db; --color-primary-hover: #000; --color-surface-primary-container: #e4e4e9;
-  --color-on-primary-container: #111114; --color-selection: #6b6b76; --color-brand-hover: #333; --color-brand-active: #000; --color-slider-track: #d4d4db; --color-slider-thumb: #111114;
+  --color-on-primary-container: #111114; --color-selection: #6b6b76; --color-brand-hover: #333; --color-brand-active: #000; --color-slider-track: #d4d4db; --color-slider-thumb: #111114; --color-surface-high: #f0f0f3;
 }
 :root .excalidraw.theme--dark {
   --color-primary: #ececf1; --color-primary-darker: #fff; --color-primary-darkest: #fff; --color-primary-light: #33333c;
   --color-primary-light-darker: #41414c; --color-primary-hover: #fff; --color-surface-primary-container: #33333c;
-  --color-on-primary-container: #ececf1; --color-selection: #b8b8c2; --color-brand-hover: #fff; --color-brand-active: #fff; --color-slider-track: #41414c; --color-slider-thumb: #ececf1;
+  --color-on-primary-container: #ececf1; --color-selection: #b8b8c2; --color-brand-hover: #fff; --color-brand-active: #fff; --color-slider-track: #41414c; --color-slider-thumb: #ececf1; --color-surface-high: #2e2e36;
 }
 .excalidraw .ToolIcon__lock, .excalidraw .ToolIcon__lock + .App-toolbar__divider, .excalidraw .App-toolbar .ToolIcon__keybinding { display: none; }
 .excalidraw .App-toolbar.Island:not(.App-toolbar--mobile) { border-radius: 999px; padding: 6px 10px; }
@@ -156,3 +156,4 @@ dialog button.danger:hover { background: #a61e1e; }
 /* phones: a second row rather than a toolbar wider than the screen */
 .excalidraw .App-toolbar--mobile > .Stack_horizontal { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 40px); }
 :root[data-theme='dark'] .brand img { filter: invert(1); }
+dialog button:disabled { opacity: 0.45; cursor: default; }

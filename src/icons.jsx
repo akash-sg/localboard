@@ -2,6 +2,7 @@ import React from 'react';
 
 const PATHS = {
   plus: 'M12 5v14M5 12h14',
+  spark: 'M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8zM19 4v4M21 6h-4',
   save: 'M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7',
   help: 'M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01',
   download: 'M12 3v12M8 11l4 4 4-4M4 19h16',

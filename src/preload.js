@@ -14,7 +14,11 @@ contextBridge.exposeInMainWorld('boards', {
     return () => ipcRenderer.removeListener('dirty', listener);
   },
   folder: () => ipcRenderer.invoke('folder'),
-  copyConnect: () => ipcRenderer.invoke('copy-connect'),
+  ai: {
+    status: () => ipcRenderer.invoke('ai-status'),
+    connect: (id) => ipcRenderer.invoke('ai-connect', id),
+    copy: () => ipcRenderer.invoke('ai-copy'),
+  },
   onChanged: (fn) => {
     const listener = (_e, name) => fn(name);
     ipcRenderer.on('changed', listener);

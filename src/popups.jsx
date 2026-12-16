@@ -91,6 +91,58 @@ export function BoardNamePopup({ open, onClose, title, action, suggestion, onSub
   );
 }
 
+// The Windows app sets up AI apps on this computer to draw on its boards.
+export function ConnectAiPopup({ open, onClose }) {
+  return (
+    <Popup open={open} onClose={onClose} title="Connect an AI">
+      <AiList onClose={onClose} />
+    </Popup>
+  );
+}
+
+function AiList({ onClose }) {
+  const [clients, setClients] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState('');
+  useEffect(() => void boards.ai.status().then(setClients), []);
+
+  const connect = async ({ id, label }) => {
+    setBusy(id);
+    setMessage('');
+    try {
+      setClients(await boards.ai.connect(id));
+      setMessage(`Done. Close ${label} completely, open it again, then ask: “Draw a login flow on my Localboard board called Design”.`);
+    } catch (e) {
+      setMessage(`Could not connect ${label}: ${e.message}`);
+    }
+    setBusy('');
+  };
+
+  return (
+    <>
+      <p className="note">Let an AI on this computer draw on your boards. What it reads from a board is sent to that AI’s provider.</p>
+      {clients?.map((client) => (
+        <div className="row" key={client.id}>
+          <span className="grow">
+            <strong>{client.label}</strong>
+            <br />
+            <span className="note">{client.connected ? 'Connected' : client.installed ? 'Not connected' : 'Not found on this computer'}</span>
+          </span>
+          <button className={client.connected ? undefined : 'primary'} disabled={!client.installed || !!busy} onClick={() => connect(client)}>
+            {busy === client.id ? 'Connecting…' : client.connected ? 'Reconnect' : 'Connect'}
+          </button>
+        </div>
+      ))}
+      {message && <p role="alert">{message}</p>}
+      <p className="note">ChatGPT and Claude in a web browser cannot connect. Use Menu → Ask an AI for those.</p>
+      <div className="row end">
+        <button onClick={() => boards.ai.copy().then(() => setMessage('Copied. Paste it into your AI app’s MCP settings.'))}>Other app: copy settings</button>
+        <button onClick={onClose}>Done</button>
+      </div>
+    </>
+  );
+}
+
 // Works with ChatGPT, Claude or any other chat: nothing is sent anywhere by the app itself.
 export function AskAiPopup({ open, onClose, question, onReply }) {
   const submit = (event) => {
@@ -231,7 +283,7 @@ export function HelpPopup({ open, onClose, onFeedback }) {
       )}
       <h3>AI</h3>
       <p className="note">
-        Menu → Ask an AI works with any AI chat by copy and paste. {boards.copyConnect ? 'Menu → Connect Claude or Codex lets them draw directly.' : 'The Windows app also lets Claude Code and Codex draw directly.'}
+        Menu → Ask an AI works with any AI chat by copy and paste. {boards.ai ? 'The Connect AI button lets Claude and Codex draw directly.' : 'The Windows app also lets Claude Code and Codex draw directly.'}
       </p>
       <p>
         <button onClick={onFeedback}>Send feedback</button>

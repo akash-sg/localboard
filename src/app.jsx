@@ -9,7 +9,7 @@ import { beats } from './merge';
 import { NOTE_COLORS, StylePanel } from './style-panel.jsx';
 import { LOCKABLE, lockOnSecondClick, lockOnShortcut, oneStroke, toolbarSlot } from './tools';
 import { parseReply, question } from './ai';
-import { AskAiPopup, BoardNamePopup, ConfirmPopup, FeedbackPopup, GetAppPopup, HelpPopup, JoinPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
+import { AskAiPopup, BoardNamePopup, ConfirmPopup, ConnectAiPopup, FeedbackPopup, GetAppPopup, HelpPopup, JoinPopup, RequestPopup, SharePopup, WelcomePopup } from './popups.jsx';
 
 const { boards } = window;
 
@@ -17,7 +17,7 @@ const { boards } = window;
 function hydrate(elements) {
   const raw = elements.filter((el) => !el.version);
   const drawn = convertToExcalidrawElements(raw, { regenerateIds: false });
-  return restoreElements([...elements.filter((el) => el.version), ...drawn], null);
+  return restoreElements([...elements.filter((el) => el.version), ...drawn], null, { refreshDimensions: true });
 }
 
 const SHAPES = ['rectangle', 'ellipse', 'diamond', 'line', 'arrow', 'freedraw'];
@@ -163,7 +163,8 @@ function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onB
     api.current.addFiles(Object.values(data.files));
     if (!newer.length) return;
     for (const el of hydrate(newer)) mine.set(el.id, el);
-    api.current.updateScene({ elements: restoreElements([...mine.values()], null) });
+    // text an AI reworded needs measuring again
+    api.current.updateScene({ elements: restoreElements([...mine.values()], null, { refreshDimensions: true, repairBindings: true }) });
   }, [name]);
 
   useEffect(() => {
@@ -256,11 +257,7 @@ function Board({ name, autoSave, viewOnly, follow, onToggleAutoSave, onOpen, onB
         <MainMenu.Item onSelect={() => onOpen('help')}>Help</MainMenu.Item>
         <MainMenu.Item onSelect={() => onOpen('feedback')}>Send feedback</MainMenu.Item>
         {boards.folder && <MainMenu.Item onSelect={boards.folder}>Open boards folder</MainMenu.Item>}
-        {boards.copyConnect && (
-          <MainMenu.Item onSelect={() => boards.copyConnect().then(() => api.current.setToast({ message: 'Copied. Run one line in a terminal.' }))}>
-            Connect Claude or Codex
-          </MainMenu.Item>
-        )}
+        {boards.ai && <MainMenu.Item onSelect={() => onOpen('ai')}>Connect an AI</MainMenu.Item>}
       </MainMenu>
     </Excalidraw>
     {!viewOnly && <StylePanel value={style} onStroke={setStroke} onFill={setFill} onWidth={setThickness} onNote={setNoteColor} />}
@@ -416,6 +413,7 @@ function App() {
         {!boards.guest && !autoSave && (
           <Button icon="save" label={dirty ? 'Save' : 'Saved'} className="soft" disabled={!dirty} onClick={() => boards.saveNow()} />
         )}
+        {boards.ai && <Button icon="spark" label="Connect AI" className="soft" onClick={() => setPopup('ai')} />}
         <Button icon="help" label="Help" className="wide-only" onClick={() => setPopup('help')} />
         {(boards.share || boards.guest) && <Button icon="download" label="Get app" onClick={() => setPopup('get')} />}
         {boards.share && (
@@ -451,6 +449,7 @@ function App() {
       {(boards.share || boards.guest) && <GetAppPopup open={popup === 'get'} onClose={closePopup} />}
       <BoardNamePopup open={popup === 'new'} onClose={closePopup} title="New board" action="Create" suggestion={`Board ${number}`} onSubmit={create} />
       <BoardNamePopup open={popup === 'rename'} onClose={closePopup} title="Rename board" action="Rename" suggestion={name} onSubmit={rename} />
+      {boards.ai && <ConnectAiPopup open={popup === 'ai'} onClose={closePopup} />}
       <HelpPopup open={popup === 'help'} onClose={closePopup} onFeedback={() => setPopup('feedback')} />
       <FeedbackPopup open={popup === 'feedback'} onClose={closePopup} />
       <ConfirmPopup

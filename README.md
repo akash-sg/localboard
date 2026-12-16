@@ -61,9 +61,9 @@ Press **Get app** on the website and choose:
 
 The Windows app keeps each board as a file in the `Localboard` folder in your home folder. It has no sharing. It checks GitHub for new versions and asks before downloading.
 
-## Connect Claude or Codex (Windows app)
+## Connect an AI (Windows app)
 
-Open the menu, choose **Connect Claude or Codex**, and paste the line for your client into a terminal. Then ask, for example, "draw our login flow on the board called Design". An open board updates live.
+Press **Connect AI** and then **Connect** beside Claude Code, Claude Desktop or Codex. Close that app, open it again, and ask, for example, "draw our login flow on my Localboard board called Design". The AI can add shapes, sticky notes and arrows that join them, and move, reword or erase what is there. An open board updates live. **Other app: copy settings** gives the MCP settings for any other client.
 
 Only clients running on your computer can connect; ChatGPT and Claude in a web browser cannot. **Whatever the AI reads from a board is sent to that AI's provider.**
 

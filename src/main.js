@@ -2,14 +2,16 @@ const { app, BrowserWindow, dialog, ipcMain, session, clipboard, shell } = requi
 const fs = require('node:fs');
 const path = require('node:path');
 const boards = require('./boards');
+const connect = require('./connect');
 const checkForUpdates = require('./updates');
 const { apply } = require('./merge');
 
-function connectCommands() {
-  const script = path.join(app.getAppPath(), 'out', 'mcp.js');
-  const run = `localboard --env ELECTRON_RUN_AS_NODE=1 -- "${process.execPath}" "${script}"`;
-  return `claude mcp add ${run}\ncodex mcp add ${run}\n`;
-}
+// How an AI app starts our MCP server: this same program, run as plain Node.
+const mcpServer = () => ({
+  command: process.execPath,
+  args: [path.join(app.getAppPath(), 'out', 'mcp.js')],
+  env: { ELECTRON_RUN_AS_NODE: '1' },
+});
 
 app.whenReady().then(() => {
   // Nothing leaves the computer: every web request from the window is refused.
@@ -92,7 +94,13 @@ app.whenReady().then(() => {
     }
   });
   ipcMain.handle('folder', () => shell.openPath(boards.DIR));
-  ipcMain.handle('copy-connect', () => clipboard.writeText(connectCommands()));
+  ipcMain.handle('ai-status', () => connect.status(mcpServer()));
+  ipcMain.handle('ai-connect', async (_e, id) => {
+    await connect.connect(id, mcpServer());
+    return connect.status(mcpServer());
+  });
+  // for any other app that reads the usual MCP settings
+  ipcMain.handle('ai-copy', () => clipboard.writeText(JSON.stringify({ mcpServers: { localboard: mcpServer() } }, null, 2)));
 
   // Tell the window when a board changes on disk (an AI drawing on it).
   let timer;
