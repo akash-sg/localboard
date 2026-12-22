@@ -99,6 +99,8 @@ main { position: relative; }
 .update { position: absolute; left: 50%; top: 72px; z-index: 6; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 12px; background: var(--accent); color: var(--on-accent); white-space: nowrap; box-shadow: 0 8px 24px #0003; }
 .update button { padding: 6px 12px; border: 0; border-radius: 8px; background: var(--on-accent); color: var(--accent); font: inherit; cursor: pointer; }
 .bar-button.keep-text { padding: 0 12px; }
+/* Share keeps its word wherever there is room for it */
+@media (min-width: 700px) { header .bar-button.primary span { display: inline; } }
 dialog select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
 dialog label.check { flex-direction: row; align-items: center; color: var(--text); }
 dialog button.danger { background: #c92a2a; border-color: #c92a2a; color: #fff; font-weight: 600; }

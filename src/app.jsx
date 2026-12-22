@@ -410,12 +410,17 @@ function App() {
           </button>
         )}
         <span className="spacer" />
+        {boards.leave && (
+          <button type="button" className="bar-button soft keep-text" onClick={boards.leave}>
+            Leave board
+          </button>
+        )}
         {!boards.guest && !autoSave && (
           <Button icon="save" label={dirty ? 'Save' : 'Saved'} className="soft" disabled={!dirty} onClick={() => boards.saveNow()} />
         )}
         {boards.ai && <Button icon="spark" label="Connect AI" className="soft" onClick={() => setPopup('ai')} />}
         <Button icon="help" label="Help" className="wide-only" onClick={() => setPopup('help')} />
-        {(boards.share || boards.guest) && <Button icon="download" label="Get app" onClick={() => setPopup('get')} />}
+        {!boards.desktop && (boards.share || boards.guest) && <Button icon="download" label="Get app" onClick={() => setPopup('get')} />}
         {boards.share && (
           <>
             <span className="divider" />
@@ -446,7 +451,7 @@ function App() {
           </div>
         )}
       </main>
-      {(boards.share || boards.guest) && <GetAppPopup open={popup === 'get'} onClose={closePopup} />}
+      {!boards.desktop && (boards.share || boards.guest) && <GetAppPopup open={popup === 'get'} onClose={closePopup} />}
       <BoardNamePopup open={popup === 'new'} onClose={closePopup} title="New board" action="Create" suggestion={`Board ${number}`} onSubmit={create} />
       <BoardNamePopup open={popup === 'rename'} onClose={closePopup} title="Rename board" action="Rename" suggestion={name} onSubmit={rename} />
       {boards.ai && <ConnectAiPopup open={popup === 'ai'} onClose={closePopup} />}

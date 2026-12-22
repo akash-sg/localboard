@@ -38,7 +38,7 @@ Open [the site](https://akash-sg.github.io/localboard/) and start. Pick a tool i
 
 ![Share popup with a join code](docs/share.png)
 
-To join with a code, press **Join** and type it. **Keep your tab open**: your browser holds the board, so sharing stops when you leave.
+To join with a code, press **Join** and type it. The Windows app shares and joins the same way, and its links open in any browser. **Keep your tab or the app open**: your device holds the board, so sharing stops when you leave.
 
 ### On a phone or tablet
 
@@ -59,7 +59,7 @@ Press **Get app** on the website and choose:
 - **Web app:** any device. It gets an icon and opens offline. If no install window appears, use your browser menu ("Install app" or "Add to Home screen").
 - **Windows app:** [download the installer](https://github.com/akash-sg/localboard/releases/latest/download/Localboard-Setup.exe). It is not code-signed, so Windows SmartScreen may warn you: choose **More info > Run anyway** if you trust this project.
 
-The Windows app keeps each board as a file in the `Localboard` folder in your home folder. It has no sharing. It checks GitHub for new versions and asks before downloading.
+The Windows app keeps each board as a file in the `Localboard` folder in your home folder. It stays off the internet until you press **Share** or **Join**, and goes offline again when you stop sharing or leave. It checks GitHub for new versions and asks before downloading.
 
 ## Connect an AI (Windows app)
 
@@ -71,6 +71,7 @@ Only clients running on your computer can connect; ChatGPT and Claude in a web b
 
 - No accounts or ads, and no server that stores your boards.
 - The public website counts visits with [GoatCounter](https://www.goatcounter.com) (no cookies). It is sent a fixed page name, never your boards, names or share codes. The Windows app is not counted.
+- While you share or have joined a board, the Windows app uses the same connection services as the website, below.
 - Shared edits travel directly between devices (WebRTC). The public [PeerJS](https://peerjs.com) service introduces them, and relays encrypted traffic on networks that block direct connections.
 - The website is served by GitHub Pages.
 - **Send feedback**, when offered, goes through [Web3Forms](https://web3forms.com) and contains only what you type.

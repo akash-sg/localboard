@@ -14,9 +14,12 @@ const mcpServer = () => ({
 });
 
 app.whenReady().then(() => {
-  // Nothing leaves the computer: every web request from the window is refused.
-  session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_d, done) =>
-    done({ cancel: true }),
+  // Nothing leaves the computer: every web request from the window is refused. Only while the person
+  // is sharing or has joined a board, the service that introduces the two devices is let through.
+  let online = false;
+  ipcMain.handle('online', (_e, on) => void (online = !!on));
+  session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (d, done) =>
+    done({ cancel: !(online && /^(https|wss):\/\/0\.peerjs\.com[:/]/.test(d.url)) }),
   );
   boards.list();
 
@@ -31,7 +34,10 @@ app.whenReady().then(() => {
     if (/^https:\/\/(github\.com\/akash-sg\/localboard|akash-sg\.github\.io\/localboard)(\/|#|$)/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  // Reloading our own page is how a board is joined and left; going anywhere else is not allowed.
+  win.webContents.on('will-navigate', (e) => {
+    if (e.url.split('#')[0] !== win.webContents.getURL().split('#')[0]) e.preventDefault();
+  });
 
   // With auto save off, changes wait here until the person saves them.
   let autoSave = true;

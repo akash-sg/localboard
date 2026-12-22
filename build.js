@@ -26,7 +26,7 @@ async function web(fonts, desktop) {
   // Only the connection service is reachable; boards themselves travel device to device.
   const html = fs
     .readFileSync('src/index.html', 'utf8')
-    .replace("worker-src 'self' blob:", "worker-src 'self' blob:; connect-src 'self' data: blob: https://0.peerjs.com wss://0.peerjs.com https://api.web3forms.com; img-src 'self' data: blob: https://akash-sg.goatcounter.com")
+    .replace('wss://0.peerjs.com"', "wss://0.peerjs.com https://api.web3forms.com; img-src 'self' data: blob: https://akash-sg.goatcounter.com\"")
     .replace('<title>', '<link rel="manifest" href="manifest.webmanifest" />\n    <link rel="icon" href="icon.svg" />\n    <link rel="apple-touch-icon" href="icon-192.png" />\n    <title>');
   const tags = [
     '<meta name="description" content="Free, open-source collaborative whiteboard. Draw, add sticky notes and share a board by link or code. No account. Works on phone, tablet and PC, even offline. A Microsoft Whiteboard alternative." />',
@@ -50,7 +50,7 @@ fs.rmSync('out', { recursive: true, force: true });
 Promise.all([
   esbuild.build({ ...node, entryPoints: ['src/main.js'], outfile: 'out/main.js', external: ['electron'] }),
   esbuild.build({ ...node, entryPoints: ['src/mcp.js'], outfile: 'out/mcp.js' }),
-  esbuild.build({ ...ui, entryPoints: ['src/app.jsx'], outfile: 'out/app.js' }),
+  esbuild.build({ ...ui, entryPoints: ['src/desktop.js'], outfile: 'out/app.js' }),
 ]).then((built) => {
   for (const f of ['index.html', 'env.js', 'preload.js', 'icon.svg']) fs.copyFileSync(`src/${f}`, `out/${f}`);
   const fonts = 'node_modules/@excalidraw/excalidraw/dist/prod/fonts';

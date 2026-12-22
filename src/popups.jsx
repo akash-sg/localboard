@@ -278,7 +278,7 @@ export function HelpPopup({ open, onClose, onFeedback }) {
       {boards.share && (
         <>
           <h3>Share</h3>
-          <p className="note">Press Share, send the link or code, and let each person in, to edit or only to view. In the Share window you can change that, remove someone, or make everyone follow your view. Keep this tab open. To join, press Join and type the code.</p>
+          <p className="note">Press Share, send the link or code, and let each person in, to edit or only to view. In the Share window you can change that, remove someone, or make everyone follow your view. Keep Localboard open while sharing. To join, press Join and type the code.</p>
         </>
       )}
       <h3>AI</h3>
@@ -290,7 +290,7 @@ export function HelpPopup({ open, onClose, onFeedback }) {
       </p>
       <p className="note">
         Built on Excalidraw.{' '}
-        <a href={boards.folder ? 'https://akash-sg.github.io/localboard/notices.txt' : 'notices.txt'} target="_blank" rel="noreferrer">
+        <a href={boards.desktop ? 'https://akash-sg.github.io/localboard/notices.txt' : 'notices.txt'} target="_blank" rel="noreferrer">
           Open-source licenses
         </a>
       </p>
@@ -326,7 +326,7 @@ export function SharePopup({ open, onClose, status }) {
         Everyone follows my view (presenting)
       </label>
       <p className="note">
-        {status.count ? `${status.count} joined.` : 'Nobody has joined yet.'} You approve each person. Keep this tab open while sharing.
+        {status.count ? `${status.count} joined.` : 'Nobody has joined yet.'} You approve each person. Keep Localboard open while sharing.
       </p>
       <div className="row end">
         <button

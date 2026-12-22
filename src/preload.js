@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('boards', {
+contextBridge.exposeInMainWorld('disk', {
+  online: (on) => ipcRenderer.invoke('online', on),
   list: () => ipcRenderer.invoke('list'),
   read: (name) => ipcRenderer.invoke('read', name),
   save: (name, data) => ipcRenderer.invoke('save', name, data),
